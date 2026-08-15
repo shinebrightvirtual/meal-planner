@@ -1,0 +1,6 @@
+{
+  "name": "meal-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static full-day meal planner with Notion sync and grocery list generation."
+}

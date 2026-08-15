@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal Planner</title>
+<style>
+  :root {
+    --bg: #faf6ef;
+    --card: #ffffff;
+    --ink: #2b2620;
+    --muted: #8a8074;
+    --primary: #2f6f4f;
+    --primary-dark: #234f39;
+    --primary-light: #e5f0ea;
+    --accent: #d97a4d;
+    --accent-light: #fdece1;
+    --balanced: #2f6f4f;
+    --balanced-bg: #e5f0ea;
+    --warn: #a8541f;
+    --warn-bg: #fbe9de;
+    --border: #e8e0d3;
+    --shadow: 0 2px 10px rgba(43,38,32,0.07);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.4;
+    padding-bottom: 4rem;
+  }
+  header {
+    padding: 1.75rem 1.25rem 1.25rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+  }
+  header .tagline {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.15rem;
+  }
+  .sync-pill {
+    font-size: 0.78rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1px solid var(--primary);
+    white-space: nowrap;
+  }
+  .sync-pill.offline {
+    background: #f1ede4;
+    color: var(--muted);
+    border-color: var(--border);
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+  section.panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+  section.panel > h2 {
+    margin: 0 0 0.9rem;
+    font-size: 1.15rem;
+  }
+  section.panel > p.hint {
+    margin: -0.5rem 0 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  /* ---- Weekly grid ---- */
+  .week-grid {
+    display: grid;
+    grid-template-columns: 90px repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+  .week-grid .col-head {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding: 0.3rem 0.4rem;
+    align-self: end;
+  }
+  .day-label {
+    font-weight: 600;
+    padding: 0.6rem 0.4rem;
+    display: flex;
+    align-items: center;
+  }
+  .meal-cell {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .meal-cell input {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.9rem;
+    width: 100%;
+    font-family: inherit;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .meal-cell input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .cell-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; min-height: 1.1rem; }
+
+  @media (max-width: 720px) {
+    .week-grid { grid-template-columns: 1fr; }
+    .week-grid .col-head { display: none; }
+    .day-block {
+      display: contents;
+    }
+    .day-label {
+      padding-top: 1rem;
+      border-top: 2px solid var(--border);
+    }
+    .week-grid > .day-label:first-of-type { border-top: none; padding-top: 0.6rem; }
+    .meal-cell::before {
+      content: attr(data-meal-label);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+  }
+
+  /* ---- badges / stamps ---- */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.balanced { background: var(--balanced-bg); color: var(--balanced); }
+  .badge.missing { background: var(--warn-bg); color: var(--warn); font-weight: 500; }
+  .badge.effort-easy { background: var(--accent-light); color: #8a4a26; border: 1px solid transparent; }
+  .badge.effort-medium { background: #fbe3c2; color: #8a5a10; }
+  .badge.effort-hard { background: #f4d3d3; color: #8a2b2b; }
+  .badge.effort { text-transform: capitalize; transform: rotate(-1.5deg); font-family: Georgia, serif; letter-spacing: 0.03em; }
+  .badge.mealtype { background: #eee7f6; color: #56408a; }
+
+  /* ---- fridge matcher ---- */
+  .tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .tab {
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .tab.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .fridge-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media (max-width: 800px) {
+    .fridge-layout { grid-template-columns: 1fr; }
+  }
+  .fridge-checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.6rem;
+    max-height: 340px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+  .fridge-checklist label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fridge-checklist label:has(input:checked) {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+  }
+  .add-custom-item { display: flex; gap: 0.4rem; margin-top: 0.75rem; }
+  .add-custom-item input { flex: 1; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); font-family: inherit; }
+
+  .meal-result {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.8rem;
+    margin-bottom: 0.6rem;
+    background: var(--bg);
+  }
+  .meal-result .name-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .meal-result .name { font-weight: 600; }
+  .meal-result .badges { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.3rem; }
+  .meal-result .ingredients { color: var(--muted); font-size: 0.8rem; margin-top: 0.25rem; }
+  .empty-note { color: var(--muted); font-size: 0.88rem; padding: 0.5rem 0; }
+
+  /* ---- grocery list ---- */
+  .grocery-actions { display: flex; gap: 0.6rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #fff;
+    padding: 0.5rem 1rem;
+    font-size: 0.88rem;
+  }
+  button.secondary {
+    background: var(--card);
+    color: var(--primary-dark);
+  }
+  button:hover { opacity: 0.92; }
+  .grocery-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+  .grocery-group h3 { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--primary-dark); }
+  .grocery-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+  .grocery-group li label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; cursor: pointer; }
+  .grocery-group li label:has(input:checked) { color: var(--muted); text-decoration: line-through; }
+
+  /* ---- add meal form ---- */
+  form.add-meal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem 1.2rem;
+  }
+  form.add-meal .full { grid-column: 1 / -1; }
+  @media (max-width: 640px) { form.add-meal { grid-template-columns: 1fr; } }
+  form.add-meal label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+  form.add-meal input[type=text] {
+    padding: 0.5rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+  .check-group { display: flex; gap: 0.9rem; flex-wrap: wrap; }
+  .check-group label { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; color: var(--ink); cursor: pointer; }
+  select {
+    padding: 0.5rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-family: inherit;
+  }
+  .form-status { font-size: 0.82rem; color: var(--muted); grid-column: 1 / -1; min-height: 1.2rem; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Meal Planner</h1>
+    <div class="tagline">Breakfast, lunch &amp; dinner — balanced, planned, shoppable.</div>
+  </div>
+  <div id="syncPill" class="sync-pill offline">Checking sync…</div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>This week</h2>
+    <p class="hint">Type a meal or pick from the list. Suggestions are filtered to that meal type.</p>
+    <div class="week-grid" id="weekGrid">
+      <div></div>
+      <div class="col-head">🍳 Breakfast</div>
+      <div class="col-head">🥪 Lunch</div>
+      <div class="col-head">🍽️ Dinner</div>
+    </div>
+    <datalist id="dl-breakfast"></datalist>
+    <datalist id="dl-lunch"></datalist>
+    <datalist id="dl-dinner"></datalist>
+  </section>
+
+  <section class="panel">
+    <h2>Fridge matcher</h2>
+    <p class="hint">Check off what you have. We'll show which meals you can make right now.</p>
+    <div class="tabs" id="fridgeTabs"></div>
+    <div class="fridge-layout">
+      <div>
+        <div class="fridge-checklist" id="fridgeChecklist"></div>
+        <div class="add-custom-item">
+          <input type="text" id="customItemInput" placeholder="Add another item you have…">
+          <button type="button" id="addCustomItemBtn" class="secondary">Add</button>
+        </div>
+      </div>
+      <div id="fridgeResults"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Grocery list</h2>
+    <p class="hint">Built from this week's plan, minus anything already checked off in the fridge above.</p>
+    <div class="grocery-actions">
+      <button type="button" id="refreshGroceryBtn">Regenerate from this week's plan</button>
+      <button type="button" id="copyGroceryBtn" class="secondary">Copy to clipboard</button>
+    </div>
+    <div id="groceryList"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Add your own meal</h2>
+    <form class="add-meal" id="addMealForm">
+      <label class="field full">
+        Name
+        <input type="text" id="mealName" required placeholder="e.g. Sheet-pan sausage and veggies">
+      </label>
+      <label class="field full">
+        Key ingredients (comma separated)
+        <input type="text" id="mealKey" placeholder="e.g. Sausage, Potatoes, Peppers">
+      </label>
+      <div class="field">
+        Meal type
+        <div class="check-group" id="mealTypeChecks">
+          <label><input type="checkbox" value="breakfast"> Breakfast</label>
+          <label><input type="checkbox" value="lunch"> Lunch</label>
+          <label><input type="checkbox" value="dinner" checked> Dinner</label>
+        </div>
+      </div>
+      <div class="field">
+        Food groups present
+        <div class="check-group" id="compChecks">
+          <label><input type="checkbox" value="protein"> Protein</label>
+          <label><input type="checkbox" value="starch"> Starch</label>
+          <label><input type="checkbox" value="veg"> Veg</label>
+          <label><input type="checkbox" value="fruit"> Fruit</label>
+          <label><input type="checkbox" value="dairy"> Dairy</label>
+        </div>
+      </div>
+      <label class="field">
+        Effort
+        <select id="mealEffort">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <div class="field" style="justify-content:flex-end;">
+        <button type="submit">Add meal</button>
+      </div>
+      <div class="form-status" id="formStatus"></div>
+    </form>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  var MEAL_SLOTS = ["breakfast","lunch","dinner"];
+
+  var DEFAULT_MEALS = [
+    {name:"Baked ziti", key:["Pasta","Ground beef","Marinara sauce","Mozzarella cheese"], comp:["starch","protein","dairy"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Breakfast sandwiches", key:["Eggs","Sausage","English muffin","Cheese"], comp:["protein","starch","dairy"], effort:"easy", mealTypes:["dinner","breakfast"]},
+    {name:"Ham and cheese sliders", key:["Ham","Cheese","Slider buns"], comp:["protein","dairy","starch"], effort:"easy", mealTypes:["dinner","lunch"]},
+    {name:"Chicken and broccoli cheese casserole", key:["Chicken breast","Broccoli","Cheese","Rice"], comp:["protein","veg","dairy","starch"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Protein Balls", key:["Oats","Peanut butter","Honey","Protein powder"], comp:["starch","protein"], effort:"easy", mealTypes:["breakfast"]},
+    {name:"Beef stew", key:["Beef chunks","Potatoes","Carrots","Beef broth"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
+    {name:"Shrimp scampi over pasta", key:["Shrimp","Pasta","Garlic","Butter"], comp:["protein","starch"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Philly cheesesteak sandwiches", key:["Steak","Hoagie roll","Cheese","Peppers","Onions"], comp:["protein","starch","dairy","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
+    {name:"Stir Fry", key:["Chicken","Mixed vegetables","Soy sauce","Rice"], comp:["protein","veg","starch"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Beef and broccoli", key:["Beef","Broccoli","Soy sauce","Rice"], comp:["protein","veg","starch"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Pork chops - air fryer", key:["Pork chops","Seasoning"], comp:["protein"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Tacos", key:["Ground beef","Taco shells","Cheese","Lettuce","Tomato"], comp:["protein","starch","dairy","veg"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Chicken wings", key:["Chicken wings","Hot sauce","Butter"], comp:["protein"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Salmon and veggies", key:["Salmon","Broccoli","Olive oil"], comp:["protein","veg"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Pork chops with white gravy", key:["Pork chops","Flour","Milk"], comp:["protein","dairy"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Chicken and Rice", key:["Chicken breast","Rice"], comp:["protein","starch"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Ribs", key:["Pork ribs","BBQ sauce"], comp:["protein"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Chicken noodle soup", key:["Chicken","Egg noodles","Carrots","Celery","Chicken broth"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
+    {name:"Stuffed bell peppers", key:["Bell peppers","Ground beef","Rice","Cheese"], comp:["veg","protein","starch","dairy"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Crab cake tortellini", key:["Crab cakes","Cheese tortellini","Cream sauce"], comp:["protein","starch","dairy"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Grams mushroom chicken", key:["Chicken breast","Mushrooms","Cream of mushroom soup","Rice"], comp:["protein","veg","starch"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Chicken Pot Pie", key:["Chicken","Mixed vegetables","Pie crust","Cream sauce"], comp:["protein","veg","starch"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Steak and Potatoes", key:["Steak","Potatoes","Butter"], comp:["protein","starch"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Beef country ribs and potatoes", key:["Beef country ribs","Potatoes","Onions"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner"]},
+    {name:"Potstickers", key:["Potstickers","Soy sauce","Sesame oil"], comp:["protein","starch"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Steak salad", key:["Steak","Lettuce","Tomato","Cheese"], comp:["protein","veg","dairy"], effort:"easy", mealTypes:["dinner","lunch"]},
+    {name:"Grilled chicken sandwich", key:["Chicken breast","Bun","Lettuce","Tomato"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["dinner","lunch"]},
+    {name:"Taco salad", key:["Ground beef","Lettuce","Cheese","Tortilla chips","Tomato"], comp:["protein","veg","dairy","starch"], effort:"easy", mealTypes:["dinner","lunch"]},
+    {name:"Flounder", key:["Flounder","Lemon","Butter"], comp:["protein"], effort:"easy", mealTypes:["dinner"]},
+    {name:"Sausage soup", key:["Sausage","Potatoes","Kale","Chicken broth"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
+    {name:"Eggs and toast", key:["Eggs","Bread","Butter"], comp:["protein","starch"], effort:"easy", mealTypes:["breakfast"]},
+    {name:"Overnight oats", key:["Oats","Milk","Peanut butter","Berries"], comp:["starch","dairy","protein","fruit"], effort:"easy", mealTypes:["breakfast"]},
+    {name:"Greek yogurt with granola", key:["Greek yogurt","Granola","Honey","Berries"], comp:["dairy","protein","starch","fruit"], effort:"easy", mealTypes:["breakfast"]},
+    {name:"Breakfast burrito", key:["Eggs","Sausage","Cheese","Tortilla"], comp:["protein","dairy","starch"], effort:"medium", mealTypes:["breakfast"]},
+    {name:"Smoothie", key:["Protein powder","Banana","Spinach","Milk"], comp:["protein","fruit","veg","dairy"], effort:"easy", mealTypes:["breakfast"]},
+    {name:"Avocado toast with egg", key:["Avocado","Bread","Eggs"], comp:["veg","starch","protein"], effort:"easy", mealTypes:["breakfast"]},
+    {name:"Turkey and cheese roll-ups", key:["Turkey","Cheese"], comp:["protein","dairy"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Tuna salad on toast", key:["Tuna","Mayo","Bread","Celery"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Egg salad sandwich", key:["Eggs","Mayo","Bread","Lettuce"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Chicken salad on croissant", key:["Chicken","Mayo","Croissant","Grapes"], comp:["protein","starch","fruit"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Quesadilla", key:["Tortilla","Cheese","Chicken"], comp:["starch","dairy","protein"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Grilled cheese and tomato soup", key:["Bread","Cheese","Tomato"], comp:["starch","dairy","veg"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Deli sandwich", key:["Deli meat","Cheese","Bread","Lettuce","Tomato"], comp:["protein","dairy","starch","veg"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Leftovers bowl", key:["Leftover protein","Rice","Vegetables"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["lunch","dinner"]},
+    {name:"Charcuterie plate", key:["Cured meats","Cheese","Crackers","Grapes"], comp:["protein","dairy","starch","fruit"], effort:"easy", mealTypes:["lunch"]},
+    {name:"Loaded baked potato", key:["Potato","Cheese","Bacon","Sour cream","Broccoli"], comp:["starch","dairy","protein","veg"], effort:"medium", mealTypes:["lunch"]}
+  ];
+
+  var CATEGORY_KEYWORDS = [
+    ["Protein", ["chicken","beef","pork","turkey","ham","bacon","sausage","shrimp","salmon","tuna","flounder","crab","egg","steak","ribs","deli meat","cured meats","leftover protein","protein powder","protein balls"]],
+    ["Dairy", ["cheese","milk","yogurt","butter","sour cream"]],
+    ["Produce", ["broccoli","carrot","celery","lettuce","tomato","onion","pepper","mushroom","kale","spinach","avocado","banana","berr","grape","lemon","garlic","potato","vegetables"]],
+    ["Pantry", ["rice","pasta","bread","tortilla","oats","flour","taco shell","hoagie roll","slider bun","bun","croissant","pie crust","noodle","granola","cracker","sauce","honey","peanut butter","seasoning","oil","broth","chips"]]
+  ];
+  // Flattened and sorted longest-keyword-first, so compound phrases (e.g. "peanut butter")
+  // win over shorter generic substrings (e.g. "butter") regardless of category order above.
+  var CATEGORY_LOOKUP = CATEGORY_KEYWORDS.reduce(function (list, entry) {
+    var group = entry[0];
+    entry[1].forEach(function (word) { list.push([word, group]); });
+    return list;
+  }, []).sort(function (a, b) { return b[0].length - a[0].length; });
+
+  function categorize(name) {
+    var lower = name.toLowerCase();
+    for (var i = 0; i < CATEGORY_LOOKUP.length; i++) {
+      if (lower.indexOf(CATEGORY_LOOKUP[i][0]) !== -1) return CATEGORY_LOOKUP[i][1];
+    }
+    return "Other";
+  }
+
+  function isBalanced(comp) {
+    return comp.indexOf("protein") !== -1 && comp.indexOf("starch") !== -1 &&
+      (comp.indexOf("veg") !== -1 || comp.indexOf("fruit") !== -1 || comp.indexOf("dairy") !== -1);
+  }
+
+  function missingText(comp) {
+    var missing = [];
+    if (comp.indexOf("protein") === -1) missing.push("protein");
+    if (comp.indexOf("starch") === -1) missing.push("starch");
+    if (comp.indexOf("veg") === -1 && comp.indexOf("fruit") === -1 && comp.indexOf("dairy") === -1) missing.push("veg, fruit, or dairy");
+    if (!missing.length) return null;
+    return "No " + missing.join(" or ") + " in this one";
+  }
+
+  function balanceBadgeHtml(comp) {
+    if (isBalanced(comp)) return '<span class="badge balanced">✓ Balanced</span>';
+    var text = missingText(comp);
+    return text ? '<span class="badge missing">' + escapeHtml(text) + '</span>' : '';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---------- state ----------
+  var meals = DEFAULT_MEALS.slice();
+  var weekPlan = loadJSON("weekPlan", null) || makeEmptyWeekPlan();
+  var fridgeChecked = loadJSON("fridgeChecked", []);
+  var fridgeCustomItems = loadJSON("fridgeCustomItems", []);
+  var groceryChecked = loadJSON("groceryChecked", []);
+  var fridgeTab = "all";
+
+  function makeEmptyWeekPlan() {
+    var wp = {};
+    DAYS.forEach(function (d) {
+      wp[d] = { breakfast: "", lunch: "", dinner: "" };
+    });
+    return wp;
+  }
+
+  function loadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  function findMeal(name) {
+    if (!name) return null;
+    var target = name.trim().toLowerCase();
+    for (var i = 0; i < meals.length; i++) {
+      if (meals[i].name.toLowerCase() === target) return meals[i];
+    }
+    return null;
+  }
+
+  function allFridgeItems() {
+    var set = {};
+    meals.forEach(function (m) { m.key.forEach(function (k) { set[k] = true; }); });
+    fridgeCustomItems.forEach(function (c) { set[c] = true; });
+    return Object.keys(set).sort(function (a, b) { return a.localeCompare(b); });
+  }
+
+  function isChecked(item) {
+    return fridgeChecked.indexOf(item.toLowerCase()) !== -1;
+  }
+
+  // ---------- Notion sync ----------
+  var syncPill = document.getElementById("syncPill");
+  fetch("/api/meals").then(function (r) { return r.json(); }).then(function (data) {
+    if (data && data.configured && data.meals && data.meals.length) {
+      meals = data.meals;
+      syncPill.textContent = "🟢 Synced with Notion";
+      syncPill.classList.remove("offline");
+    } else {
+      syncPill.textContent = "⚪ Local only";
+    }
+    renderAll();
+  }).catch(function () {
+    syncPill.textContent = "⚪ Local only";
+    renderAll();
+  });
+
+  // ---------- Weekly grid ----------
+  var weekGrid = document.getElementById("weekGrid");
+  var labels = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+
+  function renderDatalists() {
+    MEAL_SLOTS.forEach(function (slot) {
+      var dl = document.getElementById("dl-" + slot);
+      dl.innerHTML = "";
+      meals.filter(function (m) { return m.mealTypes.indexOf(slot) !== -1; }).forEach(function (m) {
+        var opt = document.createElement("option");
+        opt.value = m.name;
+        var note = missingText(m.comp);
+        opt.label = m.name + (isBalanced(m.comp) ? " — balanced" : (note ? " — " + note.replace("No ", "no ") : ""));
+        dl.appendChild(opt);
+      });
+    });
+  }
+
+  function renderWeekGrid() {
+    var pieces = ['<div></div><div class="col-head">🍳 Breakfast</div><div class="col-head">🥪 Lunch</div><div class="col-head">🍽️ Dinner</div>'];
+    DAYS.forEach(function (day) {
+      pieces.push('<div class="day-block" style="display:contents;">');
+      pieces.push('<div class="day-label">' + day + '</div>');
+      MEAL_SLOTS.forEach(function (slot) {
+        var val = weekPlan[day][slot] || "";
+        var meal = findMeal(val);
+        var badges = meal ? balanceBadgeHtml(meal.comp) : "";
+        pieces.push(
+          '<div class="meal-cell" data-meal-label="' + labels[slot] + '">' +
+          '<input type="text" list="dl-' + slot + '" data-day="' + day + '" data-slot="' + slot + '" value="' + escapeHtml(val) + '" placeholder="' + labels[slot] + '…">' +
+          '<div class="cell-badges">' + badges + '</div>' +
+          '</div>'
+        );
+      });
+      pieces.push('</div>');
+    });
+    weekGrid.innerHTML = pieces.join("");
+    weekGrid.querySelectorAll("input").forEach(function (input) {
+      input.addEventListener("input", function () {
+        var day = input.getAttribute("data-day"), slot = input.getAttribute("data-slot");
+        weekPlan[day][slot] = input.value;
+        saveJSON("weekPlan", weekPlan);
+        updateCellBadges(input);
+        renderGroceryList();
+      });
+    });
+  }
+
+  function updateCellBadges(input) {
+    var cell = input.closest(".meal-cell");
+    var meal = findMeal(input.value);
+    cell.querySelector(".cell-badges").innerHTML = meal ? balanceBadgeHtml(meal.comp) : "";
+  }
+
+  // ---------- Fridge matcher ----------
+  var fridgeTabsEl = document.getElementById("fridgeTabs");
+  var fridgeChecklistEl = document.getElementById("fridgeChecklist");
+  var fridgeResultsEl = document.getElementById("fridgeResults");
+
+  function renderFridgeTabs() {
+    var tabs = [["all", "All"], ["breakfast", "🍳 Breakfast"], ["lunch", "🥪 Lunch"], ["dinner", "🍽️ Dinner"]];
+    fridgeTabsEl.innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="tab' + (fridgeTab === t[0] ? " active" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join("");
+    fridgeTabsEl.querySelectorAll(".tab").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        fridgeTab = btn.getAttribute("data-tab");
+        renderFridgeTabs();
+        renderFridgeResults();
+      });
+    });
+  }
+
+  function renderFridgeChecklist() {
+    var items = allFridgeItems();
+    fridgeChecklistEl.innerHTML = items.map(function (item) {
+      return '<label><input type="checkbox" data-item="' + escapeHtml(item) + '" ' + (isChecked(item) ? "checked" : "") + '>' + escapeHtml(item) + '</label>';
+    }).join("");
+    fridgeChecklistEl.querySelectorAll("input").forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var item = cb.getAttribute("data-item").toLowerCase();
+        if (cb.checked) {
+          if (fridgeChecked.indexOf(item) === -1) fridgeChecked.push(item);
+        } else {
+          fridgeChecked = fridgeChecked.filter(function (i) { return i !== item; });
+        }
+        saveJSON("fridgeChecked", fridgeChecked);
+        renderFridgeResults();
+        renderGroceryList();
+      });
+    });
+  }
+
+  function renderFridgeResults() {
+    var pool = meals.filter(function (m) { return fridgeTab === "all" || m.mealTypes.indexOf(fridgeTab) !== -1; });
+    var makeable = pool.filter(function (m) {
+      return m.key.every(function (k) { return isChecked(k); });
+    });
+    if (!makeable.length) {
+      fridgeResultsEl.innerHTML = '<div class="empty-note">Check off ingredients to see what you can make.</div>';
+      return;
+    }
+    fridgeResultsEl.innerHTML = makeable.map(function (m) {
+      return (
+        '<div class="meal-result">' +
+        '<div class="name-row"><span class="name">' + escapeHtml(m.name) + '</span>' +
+        '<span class="badge effort effort-' + m.effort + '">' + m.effort + '</span></div>' +
+        '<div class="badges">' + balanceBadgeHtml(m.comp) + m.mealTypes.map(function (t) { return '<span class="badge mealtype">' + t + '</span>'; }).join("") + '</div>' +
+        '<div class="ingredients">' + m.key.join(", ") + '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  document.getElementById("addCustomItemBtn").addEventListener("click", addCustomItem);
+  document.getElementById("customItemInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); addCustomItem(); }
+  });
+  function addCustomItem() {
+    var input = document.getElementById("customItemInput");
+    var val = input.value.trim();
+    if (!val) return;
+    if (fridgeCustomItems.indexOf(val) === -1) {
+      fridgeCustomItems.push(val);
+      saveJSON("fridgeCustomItems", fridgeCustomItems);
+    }
+    if (fridgeChecked.indexOf(val.toLowerCase()) === -1) {
+      fridgeChecked.push(val.toLowerCase());
+      saveJSON("fridgeChecked", fridgeChecked);
+    }
+    input.value = "";
+    renderFridgeChecklist();
+    renderFridgeResults();
+    renderGroceryList();
+  }
+
+  // ---------- Grocery list ----------
+  var groceryListEl = document.getElementById("groceryList");
+
+  function computeGroceryGroups() {
+    var needed = {};
+    DAYS.forEach(function (day) {
+      MEAL_SLOTS.forEach(function (slot) {
+        var meal = findMeal(weekPlan[day][slot]);
+        if (meal) meal.key.forEach(function (k) { needed[k] = true; });
+      });
+    });
+    var groups = {};
+    Object.keys(needed).sort().forEach(function (ingredient) {
+      if (isChecked(ingredient)) return;
+      var cat = categorize(ingredient);
+      groups[cat] = groups[cat] || [];
+      groups[cat].push(ingredient);
+    });
+    return groups;
+  }
+
+  function renderGroceryList() {
+    var groups = computeGroceryGroups();
+    var cats = Object.keys(groups);
+    if (!cats.length) {
+      groceryListEl.innerHTML = '<div class="empty-note">Nothing needed — plan some meals above, or you already have everything.</div>';
+      return;
+    }
+    var order = ["Protein", "Produce", "Dairy", "Pantry", "Other"];
+    cats.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+    groceryListEl.innerHTML = '<div class="grocery-groups">' + cats.map(function (cat) {
+      return (
+        '<div class="grocery-group"><h3>' + cat + '</h3><ul>' +
+        groups[cat].map(function (item) {
+          var checked = groceryChecked.indexOf(item.toLowerCase()) !== -1;
+          return '<li><label><input type="checkbox" data-grocery-item="' + escapeHtml(item) + '" ' + (checked ? "checked" : "") + '>' + escapeHtml(item) + '</label></li>';
+        }).join("") +
+        '</ul></div>'
+      );
+    }).join("") + '</div>';
+    groceryListEl.querySelectorAll("input").forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var item = cb.getAttribute("data-grocery-item").toLowerCase();
+        if (cb.checked) {
+          if (groceryChecked.indexOf(item) === -1) groceryChecked.push(item);
+        } else {
+          groceryChecked = groceryChecked.filter(function (i) { return i !== item; });
+        }
+        saveJSON("groceryChecked", groceryChecked);
+      });
+    });
+  }
+
+  document.getElementById("refreshGroceryBtn").addEventListener("click", renderGroceryList);
+  document.getElementById("copyGroceryBtn").addEventListener("click", function () {
+    var groups = computeGroceryGroups();
+    var lines = [];
+    Object.keys(groups).forEach(function (cat) {
+      lines.push(cat + ":");
+      groups[cat].forEach(function (item) { lines.push("  - " + item); });
+    });
+    var text = lines.join("\n") || "Nothing needed.";
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(function () {
+        var btn = document.getElementById("copyGroceryBtn");
+        var original = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(function () { btn.textContent = original; }, 1500);
+      });
+    }
+  });
+
+  // ---------- Add meal form ----------
+  document.getElementById("addMealForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = document.getElementById("mealName").value.trim();
+    var keyRaw = document.getElementById("mealKey").value.trim();
+    var key = keyRaw ? keyRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean) : [];
+    var mealTypes = Array.prototype.slice.call(document.querySelectorAll("#mealTypeChecks input:checked")).map(function (cb) { return cb.value; });
+    var comp = Array.prototype.slice.call(document.querySelectorAll("#compChecks input:checked")).map(function (cb) { return cb.value; });
+    var effort = document.getElementById("mealEffort").value;
+    var statusEl = document.getElementById("formStatus");
+
+    if (!name || !mealTypes.length) {
+      statusEl.textContent = "Add a name and at least one meal type.";
+      return;
+    }
+
+    var newMeal = { name: name, key: key, comp: comp, effort: effort, mealTypes: mealTypes };
+    meals.push(newMeal);
+    renderAll();
+    document.getElementById("addMealForm").reset();
+    document.querySelector('#mealTypeChecks input[value="dinner"]').checked = true;
+    statusEl.textContent = "Added locally. Syncing to Notion…";
+
+    fetch("/api/meals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newMeal)
+    }).then(function (r) {
+      if (!r.ok) throw new Error("sync failed");
+      return r.json();
+    }).then(function () {
+      statusEl.textContent = "Added and synced to Notion.";
+    }).catch(function () {
+      statusEl.textContent = "Added locally — will not sync until Notion is configured.";
+    });
+  });
+
+  // ---------- render ----------
+  function renderAll() {
+    renderDatalists();
+    renderWeekGrid();
+    renderFridgeTabs();
+    renderFridgeChecklist();
+    renderFridgeResults();
+    renderGroceryList();
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
