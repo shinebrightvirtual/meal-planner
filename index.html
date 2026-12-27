@@ -3,38 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f4a3f">
+<meta name="theme-color" content="#f5f1eb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Dinners">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>What's for Dinner</title>
 <style>
   :root {
-    --bg: #e9e4dc;
-    --card: #f8f6f2;
-    --ink: #1f1d1a;
-    --muted: #6b645b;
-    --primary: #2f4a3f;
-    --primary-dark: #1e3129;
-    --primary-light: #dce3dc;
-    --accent: #8a4b33;
-    --accent-light: #eedfd6;
-    --warn: #7d3b1f;
-    --warn-bg: #efdfd5;
-    --heart: #7a2d3f;
-    --border: #d3cbbf;
-    --line: #e2dcd2;
+    --bg: #f5f1eb;
+    --card: #fffdf9;
+    --ink: #2f3420;
+    --muted: #6e6f62;
+    --primary: #2f3420;
+    --primary-dark: #1f2315;
+    --primary-light: #e4e3d6;
+    --accent: #c58c47;
+    --accent-dark: #a86f2c;
+    --accent-light: #f3e2cb;
+    --warn: #8a4b1f;
+    --warn-bg: #f3e2cb;
+    --heart: #8a2f3a;
+    --border: #e2dbcf;
+    --line: #ebe5da;
     --shadow: 0 1px 2px rgba(31,29,26,0.08);
     --shadow-lg: 0 4px 14px rgba(31,29,26,0.12);
-    --radius: 4px;
-    --radius-sm: 3px;
+    --radius: 3px;
+    --radius-sm: 2px;
     --tabbar-h: 64px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -42,11 +43,11 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.4;
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1rem);
   }
-  h1, h2, h3, .serif { font-family: inherit; font-weight: 700; letter-spacing: -0.015em; }
+  h1, h2, h3, .serif, #homeLink { font-family: "Luckiest Guy", "Nunito", sans-serif; font-weight: 400; letter-spacing: 0.02em; }
   button { font-family: inherit; font-size: 0.95rem; cursor: pointer; border: none; background: none; color: inherit; }
   input, textarea { font-family: inherit; font-size: 16px; color: var(--ink); }
   a { color: var(--primary-dark); }
@@ -54,15 +55,15 @@
   /* ---------- app bar ---------- */
   .appbar {
     position: sticky; top: 0; z-index: 20;
-    background: rgba(233,228,220,0.96);
+    background: rgba(245,241,235,0.96);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
     padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
   }
   .appbar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .appbar h1 { margin: 0; font-size: 1.25rem; }
-  #homeLink { font: inherit; color: inherit; padding: 0; text-align: left; }
+  .appbar h1 { margin: 0; font-size: 1.2rem; white-space: nowrap; }
+  #homeLink { font-size: inherit; color: inherit; padding: 0; text-align: left; }
   .tonight { border-left: 4px solid var(--accent); }
   .tonight h2 { margin: 0.15rem 0 0.2rem; }
   .tonight .pick { display: block; width: 100%; text-align: left; padding: 0.7rem 0.2rem; border-top: 1px solid var(--line); font-size: 1rem; color: var(--ink); }
@@ -87,7 +88,7 @@
   .step-dots { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; }
   .step-dots button { width: 22px; height: 4px; padding: 0; background: var(--line); }
   .step-dots button.done { background: var(--primary-light); }
-  .step-dots button.on { background: var(--primary); }
+  .step-dots button.on { background: var(--accent); }
   .step-links { display: flex; gap: 1.2rem; margin-top: 0.8rem; flex-wrap: wrap; }
   .link-btn.muted { color: var(--muted); }
   .step-nav { display: flex; gap: 0.6rem; }
@@ -99,8 +100,7 @@
   .home-grid .home-more { margin-top: 0.2rem; }
   @media (min-width: 900px) {
     body main, .appbar .appbar-inner, .tabbar .tabbar-inner { max-width: 1040px; }
-    .home-grid { grid-template-columns: 1fr 1fr; gap: 0 1rem; align-items: start; }
-    .home-grid .home-more { grid-column: 1 / -1; }
+    #tab-home { max-width: 640px; margin: 0 auto; }
     .step, .step-nav, #tab-plan > .progress { max-width: 640px; margin-left: auto; margin-right: auto; }
     .step-nav { margin-bottom: 1rem; }
     .meal-list, .week-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
@@ -142,7 +142,7 @@
   .btn.ghost { background: var(--card); color: var(--primary-dark); }
   .btn.small { padding: 0.4rem 0.85rem; font-size: 0.85rem; }
   .btn:disabled { opacity: 0.5; }
-  .link-btn { color: var(--primary-dark); font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0; }
+  .link-btn { color: var(--accent-dark); font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .chip {
@@ -150,7 +150,7 @@
     border: 1px solid var(--border); background: var(--bg);
     padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.88rem;
   }
-  .chip.on { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+  .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--ink); font-weight: 700; }
   .chip.use { background: var(--accent-light); border-color: var(--accent); color: #5e2f1d; font-weight: 600; }
   .chip .x { font-size: 1rem; line-height: 1; opacity: 0.6; margin-left: 0.1rem; }
   .add-input { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
@@ -215,7 +215,8 @@
   .home-week li .mark { width: 1.1rem; flex: 0 0 auto; color: var(--primary); font-weight: 700; }
   .home-week .actions { display: flex; gap: 0.6rem; }
   .home-week .actions .btn { flex: 1; }
-  .home-week.current { box-shadow: 0 0 0 2px var(--primary), 0 6px 18px rgba(31,29,26,0.07); }
+  .home-week .links { display: flex; gap: 1.3rem; margin-top: 0.7rem; }
+  .home-week.current { box-shadow: inset 4px 0 0 var(--accent), 0 1px 2px rgba(31,29,26,0.05), 0 6px 18px rgba(31,29,26,0.06); }
   .deck-wrap { position: relative; }
   .deck-wrap::before, .deck-wrap::after {
     content: ""; position: absolute; left: 10px; right: 10px; height: 100%; top: 6px;
@@ -244,7 +245,7 @@
     border-top-color: var(--primary); animation: spin 0.8s linear infinite; margin: 0 auto 0.75rem;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .inputs-summary { display: flex; gap: 0.5rem; align-items: flex-start; justify-content: space-between; }
+  .inputs-summary { display: flex; gap: 0.5rem; align-items: flex-start; justify-content: space-between; margin: 0 0 0.6rem; }
   .inputs-summary .what { font-size: 0.86rem; color: var(--muted); }
   .inputs-summary .what b { color: var(--ink); font-weight: 600; }
 
@@ -1010,6 +1011,7 @@
     S.deck = null;
     S.planMode = "inputs";
     S.planStep = 0;
+    S.inputsOpen = false;
     render();
     return S.store.load(S.weekOf).then(function (data) {
       S.ideas = data.ideas || [];
@@ -1204,14 +1206,21 @@
   }
 
   function startDeck() {
+    initDeck();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  // A week that already has dinners was planned once, so go straight to suggestions.
+  function answeredBefore() {
+    return !S.inputsOpen && weekEntries().some(function (e) { return !isTaco(e); }) && quotas().need > 0;
+  }
+  function initDeck() {
     S.deck = { saved: [], fresh: [], current: null, last: null, shown: {}, aiLoading: false, aiError: null, aiRounds: 0,
       dealt: 0, steer: false, direction: "", passed: [], savedPasses: 0, savedOff: false };
     S.deck.saved = rankSaved();
     S.planMode = "deck";
     if (S.ai) fetchIdeas();
     nextCard();
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function nextCard() {
@@ -1534,7 +1543,10 @@
   // Home: this week and next week at a glance.
   function renderHome() {
     var now = thisMonday();
-    var cards = [[now, "This week"], [addDays(now, 7), "Next week"]].map(function (pair) {
+    var later = uniq(S.log.filter(function (e) { return e.weekOf > addDays(now, 7) && e.status !== "Never"; })
+      .map(function (e) { return e.weekOf; })).sort();
+    var weeks = [[now, "This week"], [addDays(now, 7), "Next week"]].concat(later.map(function (wk) { return [wk, "Coming up"]; }));
+    var cards = weeks.map(function (pair) {
       var wk = pair[0], label = pair[1];
       var entries = weekEntries(wk);
       var tacoPending = !entries.some(isTaco) && wk > S.weekOf && S.week.tacoNight !== "off";
@@ -1548,26 +1560,22 @@
         var done = e.status === "Cooked";
         return '<li class="' + (done ? "done" : "") + '"><span class="mark">' + (done ? "✓" : "·") + "</span><span>" + esc(e.name) +
           (e.side ? ' <span class="small muted">with ' + esc(e.side.split(" — ")[0]) + "</span>" : "") + "</span></li>";
-      }).join("") + (tacoPending ? '<li><span class="mark">·</span><span>Taco night <span class="small muted">(added when you plan)</span></span></li>' : "");
+      }).join("");
       var full = count >= TOTAL;
-      var planBtn = '<button class="btn' + (full ? " ghost" : "") + '" data-home-go="' + wk + '|plan">' + (full ? "Change" : count ? "Keep planning" : "Plan " + lc(label)) + "</button>";
-      var viewBtn = entries.length ? '<button class="btn' + (full ? "" : " ghost") + '" data-home-go="' + wk + '|week">See dinners</button>' : "";
+      var main = full
+        ? '<button class="btn" data-home-go="' + wk + '|week">See dinners</button>'
+        : '<button class="btn" data-home-go="' + wk + '|plan">' + (count ? "Keep planning" : "Plan " + (label === "Coming up" ? "this week" : lc(label))) + "</button>";
+      var links = [];
+      if (full) links.push('<button class="link-btn" data-home-go="' + wk + '|plan">Change</button>');
+      else if (entries.length) links.push('<button class="link-btn" data-home-go="' + wk + '|week">See dinners</button>');
+      if (entries.length) links.push('<button class="link-btn" data-home-go="' + wk + '|groceries">Grocery list</button>');
       return '<div class="card home-week' + (wk === now ? " current" : "") + '">' +
         '<div class="when">' + label + "</div>" +
         "<h2>" + esc(fmtShort(wk)) + " – " + esc(fmtShort(addDays(wk, 6))) + "</h2>" +
         dots + (list ? "<ul>" + list + "</ul>" : "") +
-        '<div class="actions">' + (full ? viewBtn + planBtn : planBtn + viewBtn) + "</div>" +
-        (entries.length ? '<div style="margin-top:0.6rem"><button class="link-btn" data-home-go="' + wk + '|groceries">Grocery list</button></div>' : "") +
+        '<div class="actions">' + main + "</div>" +
+        (links.length ? '<div class="links">' + links.join("") + "</div>" : "") +
         "</div>";
-    });
-    // Weeks further out that already have dinners, then a button for the next open week.
-    var later = uniq(S.log.filter(function (e) { return e.weekOf > addDays(now, 7) && e.status !== "Never"; })
-      .map(function (e) { return e.weekOf; })).sort();
-    later.forEach(function (wk) {
-      var n = weekEntries(wk).length;
-      cards.push('<div class="card home-week"><div class="when">Coming up</div><h2>' + esc(fmtShort(wk)) + " – " + esc(fmtShort(addDays(wk, 6))) + "</h2>" +
-        '<div class="small muted" style="margin-bottom:0.8rem">' + n + " of " + TOTAL + " planned: " + esc(weekEntries(wk).map(function (e) { return e.name; }).join(", ")) + "</div>" +
-        '<div class="actions"><button class="btn ghost" data-home-go="' + wk + '|week">See dinners</button><button class="btn ghost" data-home-go="' + wk + '|plan">' + (n >= TOTAL ? "Change" : "Keep planning") + "</button></div></div>");
     });
     var open = addDays(later.length ? later[later.length - 1] : now, 7);
     if (weekEntries(open).length || open === addDays(now, 7)) open = addDays(open, 7);
@@ -1599,9 +1607,11 @@
     for (var i = 0; i < TOTAL; i++) dots += '<span class="dot' + (i < picked ? " on" : "") + '"></span>';
     dots += '</div><span class="small muted">' + picked + " of " + TOTAL + " dinners picked</span></div>";
 
+    if (S.planMode !== "deck" && answeredBefore()) initDeck();
     if (S.planMode === "deck" && S.deck) {
-      el.innerHTML = '<div class="card"><div class="inputs-summary"><div class="what">' + summaryText() +
-        '</div><button class="link-btn" data-act="edit-inputs">Edit</button></div></div>' + dots + renderDeck();
+      var sum = summaryText();
+      el.innerHTML = '<div class="inputs-summary">' + (sum ? '<div class="what">' + sum + "</div>" : '<span class="spacer"></span>') +
+        '<button class="link-btn" data-act="edit-inputs">Edit answers</button></div>' + dots + renderDeck();
       return;
     }
 
@@ -2428,7 +2438,7 @@
 
     switch (a("data-act")) {
       case "start-deck": startDeck(); break;
-      case "edit-inputs": S.planMode = "inputs"; S.planStep = 0; render(); break;
+      case "edit-inputs": S.planMode = "inputs"; S.planStep = 0; S.inputsOpen = true; render(); break;
       case "retry": S.loading = true; S.error = null; start(); break;
       case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
       case "close-sheet": leftoverReq++; closeSheet(); break;
