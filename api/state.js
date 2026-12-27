@@ -32,6 +32,7 @@ async function loadWeek(weeksId, weekOf) {
     dislikes: prev ? prev.dislikes : [],
     // "skip" only applies to the week it was set on.
     tacoNight: prev && prev.tacoNight === "off" ? "off" : "on",
+    wants: [],
     savedPerWeek: prev ? prev.savedPerWeek : 2
   };
 }
@@ -93,6 +94,7 @@ const actions = {
       Staples: N.list(b.staples),
       Meats: N.list(b.meats),
       Dislikes: N.list(b.dislikes),
+      Wants: N.list(b.wants),
       "Taco Night": N.text(["on", "off", "skip"].includes(b.tacoNight) ? b.tacoNight : "on"),
       "Saved Per Week": { number: Number.isFinite(+b.savedPerWeek) ? +b.savedPerWeek : 2 }
     };

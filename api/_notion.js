@@ -163,6 +163,7 @@ async function provision() {
   if (!weeksDb.properties.Meats) weekAdds.Meats = { rich_text: {} };
   if (!weeksDb.properties.Dislikes) weekAdds.Dislikes = { rich_text: {} };
   if (!weeksDb.properties["Taco Night"]) weekAdds["Taco Night"] = { rich_text: {} };
+  if (!weeksDb.properties.Wants) weekAdds.Wants = { rich_text: {} };
   if (Object.keys(weekAdds).length) {
     await notion(`databases/${weeksId}`, { method: "PATCH", body: { properties: weekAdds } });
   }
@@ -252,6 +253,7 @@ async function createWeeksDb(parentId) {
         Meats: { rich_text: {} },
         Dislikes: { rich_text: {} },
         "Taco Night": { rich_text: {} },
+        Wants: { rich_text: {} },
         "Saved Per Week": { number: { format: "number" } }
       }
     }
@@ -318,6 +320,7 @@ function weekFromPage(page) {
     meats: p.Meats ? readList(p.Meats) : [],
     dislikes: p.Dislikes ? readList(p.Dislikes) : [],
     tacoNight: (p["Taco Night"] && readText(p["Taco Night"])) || "on",
+    wants: p.Wants ? readList(p.Wants) : [],
     savedPerWeek: p["Saved Per Week"] && p["Saved Per Week"].number != null ? p["Saved Per Week"].number : 2
   };
 }

@@ -71,8 +71,8 @@
   body { -webkit-font-smoothing: antialiased; }
   button, .chip, .tabbar { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
   .card { border-color: transparent; box-shadow: 0 1px 2px rgba(31,29,26,0.06), 0 6px 18px rgba(31,29,26,0.07); }
-  .btn, .chip, .tonight .pick, .fab, .home-more { transition: transform 0.12s ease, background 0.12s ease; }
-  .btn:active, .chip:active, .tonight .pick:active, .fab:active, .home-more:active { transform: scale(0.97); }
+  .btn, .chip, .tonight .pick, .home-more { transition: transform 0.12s ease, background 0.12s ease; }
+  .btn:active, .chip:active, .tonight .pick:active, .home-more:active { transform: scale(0.97); }
   .tab-view:not([hidden]) { animation: viewIn 0.22s ease-out; }
   @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .tabbar button.on::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; background: var(--primary); }
@@ -81,15 +81,6 @@
   .home-hello { margin: 0.4rem 0.2rem 1rem; }
   .home-hello .date { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   .home-hello h1 { margin: 0.1rem 0 0; font-size: 2rem; }
-  .fab {
-    position: fixed; z-index: 25; right: max(1rem, calc(50% - 320px + 1rem));
-    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1rem);
-    background: var(--accent); color: #fff; font-weight: 700; font-size: 1rem;
-    padding: 0.85rem 1.2rem; border-radius: var(--radius); box-shadow: 0 6px 18px rgba(31,29,26,0.25);
-  }
-  .idea-form label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 0.8rem; }
-  .idea-form input { width: 100%; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-top: 0.3rem; font-weight: 400; }
-  .idea-form .btn { margin-top: 1.1rem; }
   .try-link { display: block; width: 100%; text-align: center; padding: 0.4rem 0 1rem; color: var(--primary-dark); font-weight: 600; }
   .home-more { display: block; width: 100%; padding: 1rem; font-size: 1rem; border-style: dashed; }
   .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
@@ -751,7 +742,7 @@
         return idea;
       };
       if (action === "saveWeek") {
-        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], dislikes: b.dislikes || [], tacoNight: b.tacoNight || "on", savedPerWeek: b.savedPerWeek };
+        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], dislikes: b.dislikes || [], tacoNight: b.tacoNight || "on", wants: b.wants || [], savedPerWeek: b.savedPerWeek };
         res.week = d.weeks[b.weekOf];
       } else if (action === "addToWeek") {
         var e = Object.assign({}, b.meal, { id: uid("local-entry"), weekOf: b.weekOf, status: "Planned", cookedOn: null, rating: null });
@@ -844,7 +835,6 @@
   }
   // ---- Taco night: one dinner every week, already decided ----
   var TACO_WHY = "Taco night — every week.";
-  var TACO_TOPPINGS = ["Tortillas", "Shredded cheese", "Lettuce", "Tomatoes", "Sour cream", "Salsa"];
   var TACO_KINDS = [
     ["Ground turkey", ["Ground turkey", "Taco seasoning"]],
     ["Ground beef", ["Ground beef", "Taco seasoning"]],
@@ -869,7 +859,7 @@
     var last = S.log.filter(isTaco)[0];
     addCardToWeek({
       name: last ? last.name : "Ground turkey tacos",
-      ingredients: last ? last.ingredients.slice() : tacoKindItems("Ground turkey").concat(TACO_TOPPINGS),
+      ingredients: [],
       why: TACO_WHY, source: "Saved", effort: "easy", comp: ["protein", "veg", "starch"], side: "", sideIngredients: []
     });
   }
@@ -878,15 +868,64 @@
     kind = String(kind || "").trim();
     if (!e || !kind) return;
     kind = kind.charAt(0).toUpperCase() + kind.slice(1);
-    var oldItems = tacoKindItems(tacoKind(e)).map(lc);
-    var keep = e.ingredients.filter(function (i) { return oldItems.indexOf(lc(i)) === -1; });
-    saveTaco(e, kind + " tacos", uniq(tacoKindItems(kind).concat(keep)));
+    // Just the kind; you add what you need to the grocery list yourself.
+    saveTaco(e, kind + " tacos", []);
   }
   function saveTaco(e, name, ingredients) {
     e.name = name; e.ingredients = ingredients;
     render();
     if (String(e.id).indexOf("tmp") === 0) return;
     act("updateEntry", { entryId: e.id, name: name, ingredients: ingredients }).then(render).catch(function () { loadWeek(); });
+  }
+  // ---- Dinners you already know you want this week ----
+  function yourPicks() { return weekEntries().filter(function (e) { return e.why === PICK_WHY; }); }
+  var PICK_WHY = "Your pick.";
+  // "We want something with steak": one dinner should use it.
+  function wants() { return (S.week && S.week.wants) || []; }
+  function usesFood(meal, item) {
+    var words = tokens((meal.name || "") + " " + (meal.ingredients || []).join(" "));
+    var t = tokens(item);
+    return t.length && t.every(function (w) { return words.indexOf(w) !== -1; });
+  }
+  function wantMetBy(item) { return weekEntries().filter(function (e) { return !isTaco(e) && usesFood(e, item); })[0] || null; }
+  function unmetWants() { return wants().filter(function (x) { return !wantMetBy(x); }); }
+  function addOwnPick(name, meat) {
+    name = String(name || "").trim();
+    if (!name) return;
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    if (weekEntries().some(function (e) { return lc(e.name) === lc(name); })) { toast(name + " is already on this week"); return; }
+    // Link it to what you have (so later suggestions know the salmon is spoken for).
+    var have = (S.week.have || []).concat(S.week.useUp || []);
+    var words = tokens(name);
+    var ings = have.filter(function (h) { return tokens(h).some(function (t) { return words.indexOf(t) !== -1; }); });
+    if (meat && !hits(ings, [meat]).length) ings.push(meat);
+    var idea = S.ideas.filter(function (i) { return lc(i.name) === lc(name); })[0];
+    addCardToWeek({
+      name: idea ? idea.name : name, ingredients: idea && idea.ingredients.length ? idea.ingredients : ings,
+      why: PICK_WHY, source: "Saved", ideaId: idea ? idea.id : null, recipe: idea ? idea.recipe : null,
+      effort: "medium", comp: idea ? idea.comp || [] : [], side: "", sideIngredients: []
+    });
+    toast("Added " + name + " to this week");
+  }
+  function renderPicksCard() {
+    var picks = yourPicks();
+    var wantChips = meats().map(function (m) {
+      var on = wants().some(function (x) { return lc(x) === lc(m); });
+      var met = on ? wantMetBy(m) : null;
+      return '<button class="chip' + (on ? " on" : "") + '" data-want="' + esc(m) + '">' + (on ? "✓ " : "") + esc(m) +
+        (met ? " <small>→ " + esc(met.name) + "</small>" : "") + "</button>";
+    }).join("");
+    return '<div class="card">' +
+      "<h2>Already know what you want?</h2>" +
+      '<p class="hint">Something with…  Tap a meat and one of the suggested dinners will use it.</p>' +
+      '<div class="chips" style="margin-bottom:0.3rem">' + wantChips + "</div>" +
+      '<div class="section-label">Or a specific dinner</div>' +
+      '<p class="hint" style="margin-top:-0.2rem">It goes straight on the plan, and the suggestions fill in the rest.</p>' +
+      (picks.length ? '<div class="chips" style="margin-bottom:0.5rem">' + picks.map(function (e) {
+        return '<span class="chip on">' + esc(e.name) + ' <button class="x" data-remove-pick="' + esc(e.id) + '" aria-label="Remove ' + esc(e.name) + '">×</button></span>';
+      }).join("") + "</div>" : "") +
+      '<form class="add-input" data-add="pick"><input name="item" placeholder="e.g. Salmon tortellini" autocomplete="off"><button class="btn small">Add</button></form>' +
+      "</div>";
   }
   function renderTacoCard() {
     var w = S.week, e = tacoEntry();
@@ -898,18 +937,12 @@
     var kinds = TACO_KINDS.map(function (k) { return k[0]; });
     if (kind && !kinds.some(function (k) { return lc(k) === lc(kind); })) kinds.push(kind);
     return '<div class="card">' + head +
-      '<p class="hint">One of your 5 dinners, already decided. What kind this week?</p>' +
+      '<p class="hint">One of your 5 dinners. What kind this week?</p>' +
       '<div class="chips">' + kinds.map(function (k) {
         var on = lc(k) === lc(kind);
         return '<button class="chip' + (on ? " on" : "") + '" data-taco-kind="' + esc(k) + '">' + (on ? "✓ " : "") + esc(k) + "</button>";
       }).join("") + "</div>" +
       '<form class="add-input" data-add="tacoKind"><input name="item" placeholder="Another kind, e.g. carnitas" autocomplete="off"><button class="btn small ghost">Set</button></form>' +
-      '<div class="section-label">What we need for them</div>' +
-      '<p class="hint" style="margin-top:-0.2rem">Goes on the grocery list, minus anything you already have.</p>' +
-      '<div class="chips">' + (e.ingredients.length ? e.ingredients.map(function (i) {
-        return '<span class="chip">' + esc(i) + ' <button class="x" data-taco-remove="' + esc(i) + '" aria-label="Remove ' + esc(i) + '">×</button></span>';
-      }).join("") : '<span class="small muted">Nothing yet</span>') + "</div>" +
-      '<form class="add-input" data-add="tacoItem"><input name="item" placeholder="e.g. avocados, pickled onions" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
       "</div>";
   }
 
@@ -1017,7 +1050,7 @@
     clearTimeout(saveTimer);
     saveTimer = null;
     var w = S.week;
-    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], dislikes: w.dislikes || [], tacoNight: w.tacoNight || "on", savedPerWeek: w.savedPerWeek })
+    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], dislikes: w.dislikes || [], tacoNight: w.tacoNight || "on", wants: w.wants || [], savedPerWeek: w.savedPerWeek })
       .catch(function () {});
   }
   function saveWeekSoon() {
@@ -1134,7 +1167,8 @@
       var score = (i.favorite ? 4 : 0) + 3 * hits(freeUse, i.ingredients).length + 2 * hits(freeHave, i.ingredients).length -
         3 * conflictsFor(i.ingredients).length +
         vibeScore(i, w.vibe + " " + ((S.deck && S.deck.direction) || "")) * (S.deck && S.deck.direction ? 2 : 1) +
-        (isToTry(i) && !i.timesMade ? 2 : 0) -
+        (isToTry(i) && !i.timesMade ? 2 : 0) +
+        (unmetWants().some(function (x) { return usesFood(i, x); }) ? 10 : 0) -
         (i.lastPassed && daysSince(i.lastPassed) < ROTATE_DAYS ? 6 * (1 - daysSince(i.lastPassed) / ROTATE_DAYS) : 0) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
       return { idea: i, score: score };
     }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return savedCard(x.idea); });
@@ -1211,7 +1245,7 @@
     api("/api/suggest", {
       method: "POST",
       body: {
-        have: freeItems(w.have), useUp: freeItems(w.useUp), vibe: w.vibe, month: MONTHS[new Date().getMonth()],
+        have: freeItems(w.have), useUp: freeItems(w.useUp), vibe: (w.vibe || "") + (unmetWants().length ? " We definitely want a dinner with " + unmetWants().join(" and ") + " this week; include at least one." : ""), month: MONTHS[new Date().getMonth()],
         alreadyUsed: (w.useUp || []).concat(w.have || []).filter(function (x) { return used[lc(x)]; }),
         count: Math.min(8, Math.max(d.savedOff ? q.need : q.newLeft, 1) + 3),
         dislikes: dislikes(), direction: d.direction, passed: d.direction ? d.passed.slice(-20) : [],
@@ -1526,8 +1560,7 @@
       "<h1>" + (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + "</h1></div>";
     var tryCount = S.ideas.filter(function (i) { return isToTry(i) && !i.timesMade && !i.neverSuggest; }).length;
     var tryLink = tryCount ? '<button class="try-link" data-act="see-to-try">' + tryCount + " idea" + (tryCount > 1 ? "s" : "") + " saved to try →</button>" : "";
-    $("tab-home").innerHTML = hello + renderTonight() + cards.join("") + tryLink +
-      '<div style="height:3.5rem"></div><button class="fab" data-act="add-idea">+ Idea</button>';
+    $("tab-home").innerHTML = hello + renderTonight() + cards.join("") + tryLink;
   }
   function goWeek(wk, tab) {
     S.tab = tab;
@@ -1581,7 +1614,6 @@
       (q.need === 0
         ? '<div class="banner">You\'ve got your ' + TOTAL + ' dinners for this week. <button class="link-btn" data-goto="week">See them →</button></div>'
         : "") +
-      renderTacoCard() +
       '<div class="card">' +
         '<div class="row"><h2>What do we have?</h2><span class="spacer"></span><button class="link-btn" data-act="edit-meats">' + (S.editMeats ? "Done" : "Edit list") + "</button></div>" +
         (S.editMeats
@@ -1604,6 +1636,7 @@
         })() +
         '<form class="add-input" data-add="useUp"><input name="item" placeholder="e.g. half a bag of spinach" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
       "</div>" +
+      renderPicksCard() +
       '<div class="card">' +
         "<h2>Anything to consider this week?</h2>" +
         '<p class="hint">The weather, your mood, a busy week — anything.</p>' +
@@ -1612,6 +1645,7 @@
           VIBE_CHIPS.map(function (v) { return '<button class="chip" data-vibe="' + esc(v) + '">+ ' + esc(v) + "</button>"; }).join("") +
         "</div>" +
       "</div>" +
+      renderTacoCard() +
       '<div class="card"><details class="settings"><summary>⚙︎ Settings: mix & staples</summary>' +
         '<div class="section-label">Each week</div>' +
         (S.ai
@@ -1637,6 +1671,7 @@
     var parts = [];
     if (w.useUp.length) parts.push("Use up: <b>" + esc(w.useUp.join(", ")) + "</b>");
     if (w.have.length) parts.push("Have: <b>" + esc(w.have.join(", ")) + "</b>");
+    if (wants().length) parts.push("Want something with: <b>" + esc(wants().join(", ")) + "</b>");
     parts.push("Vibe: <b>" + esc(w.vibe || "anything goes") + "</b>");
     return parts.join("<br>");
   }
@@ -1948,13 +1983,12 @@
 
     var favs = S.ideas.filter(function (i) { return i.favorite && !i.neverSuggest; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     var toTry = S.ideas.filter(function (i) { return isToTry(i) && !i.favorite && !i.timesMade && !i.neverSuggest; });
-    var fab = '<div style="height:3.5rem"></div><button class="fab" data-act="add-idea">+ Idea</button>';
-    var tryHtml = fab + (toTry.length
+    var tryHtml = (toTry.length
       ? '<div class="section-label">Saved to try</div><div class="card">' + toTry.map(function (i) {
           return '<div class="h-item"><div class="main"><div class="name">' + esc(i.name) + '</div><div class="sub">' + (i.recipe ? recipeLink(i) : "Not made yet") + "</div></div>" +
             addBtn("data-readd-idea", i.id, i.name) + "</div>";
         }).join("") + "</div>"
-      : '<div class="section-label">Saved to try</div><p class="small muted" style="padding:0 0.25rem">Nothing yet. Tap <b>+ Idea</b> to save something you want to try.</p>');
+      : "");
     if (!favs.length) {
       el.innerHTML = seg + '<div class="card empty"><div class="big">♡</div><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>" + tryHtml;
       return;
@@ -1972,32 +2006,6 @@
   function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
   function closeSheet() { $("sheet").hidden = true; }
   $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) { leftoverReq++; closeSheet(); } });
-
-  function addIdeaSheet() {
-    openSheet("<h2>Add a meal idea</h2>" +
-      '<p class="hint">Something to try another week. It goes on your list' + (S.remote ? " in Notion" : "") + ' as "To try" and comes up in your suggestions.</p>' +
-      '<form class="idea-form" data-add="idea">' +
-      '<label>What is it?<input type="text" name="item" placeholder="e.g. Chicken tortilla soup" autocomplete="off"></label>' +
-      '<label>Recipe link <span class="muted">(optional)</span><input type="text" inputmode="url" autocapitalize="off" name="link" placeholder="Paste a link" autocomplete="off"></label>' +
-      '<label>Main ingredients <span class="muted">(optional)</span><input type="text" name="ings" placeholder="e.g. chicken, black beans, corn" autocomplete="off"></label>' +
-      '<button class="btn block">Save to our list</button></form>' +
-      '<button class="btn block ghost" style="margin-top:0.6rem" data-act="close-sheet">Cancel</button>');
-    var inp = document.querySelector('form[data-add="idea"] input');
-    if (inp) inp.focus();
-  }
-  function saveNewIdea(form, name) {
-    var link = (form.querySelector("input[name=link]").value || "").trim();
-    if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
-    var ings = (form.querySelector("input[name=ings]").value || "").split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean)
-      .map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
-    name = name.charAt(0).toUpperCase() + name.slice(1);
-    if (S.ideas.some(function (i) { return lc(i.name) === lc(name); })) { closeSheet(); toast(name + " is already on your list"); return; }
-    closeSheet();
-    act("saveIdea", { meal: { name: name, recipe: link || null, ingredients: ings, comp: [], effort: "medium" } }).then(function () {
-      toast("Saved " + name + " to try");
-      render();
-    }).catch(function () {});
-  }
 
   function askRating(entry) {
     openSheet('<h2>How was ' + esc(entry.name) + "?</h2>" +
@@ -2156,9 +2164,8 @@
     if (kind === "side") { applySide(val); return; }
     if (kind === "dislike") { closeSheet(); addDislike(val); return; }
     if (kind === "dislikes") { addDislike(val); return; }
-    if (kind === "idea") { saveNewIdea(form, val); return; }
+    if (kind === "pick") { addOwnPick(val); return; }
     if (kind === "tacoKind") { setTacoKind(val); return; }
-    if (kind === "tacoItem") { var te = tacoEntry(); if (te) saveTaco(te, te.name, uniq(te.ingredients.concat([val]))); return; }
     if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
     else if (kind === "staples") S.week.staples = uniq(staples().concat([val]));
     else S.week[kind] = uniq(S.week[kind].concat([val]));
@@ -2315,12 +2322,21 @@
       saveWeekSoon(); render(); return;
     }
     if (a("data-home-go")) { var hg = a("data-home-go").split("|"); goWeek(hg[0], hg[1]); return; }
-    if (a("data-taco-kind")) { setTacoKind(a("data-taco-kind")); return; }
-    if (a("data-taco-remove")) {
-      var tr = tacoEntry();
-      if (tr) saveTaco(tr, tr.name, tr.ingredients.filter(function (i) { return i !== a("data-taco-remove"); }));
+    if (a("data-want")) {
+      var wv = a("data-want");
+      var cur = wants();
+      w.wants = cur.some(function (x) { return lc(x) === lc(wv); }) ? cur.filter(function (x) { return lc(x) !== lc(wv); }) : cur.concat([wv]);
+      saveWeekSoon(); render(); return;
+    }
+    if (a("data-remove-pick")) {
+      var rp = S.log.filter(function (x) { return x.id === a("data-remove-pick"); })[0];
+      if (!rp) return;
+      S.log = S.log.filter(function (x) { return x.id !== rp.id; });
+      render();
+      act("removeFromWeek", { entryId: rp.id }).catch(function () { loadWeek(); });
       return;
     }
+    if (a("data-taco-kind")) { setTacoKind(a("data-taco-kind")); return; }
     if (a("data-taco")) {
       if (a("data-taco") === "toggle") {
         if (w.tacoNight === "off") { w.tacoNight = "on"; ensureTacos(); }
@@ -2388,7 +2404,6 @@
         if (lentry) askLeftovers(lentry, JSON.parse($("sheetBody").getAttribute("data-avoid") || "[]"));
         break;
       case "eating-out": eatingOut(); break;
-      case "add-idea": addIdeaSheet(); break;
       case "see-to-try": S.tab = "history"; S.historyView = "favorites"; render(); window.scrollTo(0, 0); break;
       case "pantry-dismiss": save("mp:pantry-dismiss:" + S.weekOf, load("mp:pantry-dismiss:" + S.weekOf, []).concat(pantryLeft())); render(); break;
       case "carry-over":
