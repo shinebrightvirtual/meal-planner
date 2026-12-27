@@ -1208,6 +1208,8 @@
     var d = S.deck;
     var c = d && d.current;
     if (!c) return;
+    // Passing on a new recipe for this week still keeps it on your list for later.
+    if (choice === "skip" && c.source !== "Saved") choice = "later";
     if (choice === "yes") {
       addCardToWeek(c);
       if (quotas().need === 0) toast("That's 5! Your week is set.");
@@ -1418,15 +1420,16 @@
         return side
           ? '<div class="side-line"><span><b>With:</b> ' + esc(side.name) + (side.how ? '<span class="small muted"> · ' + esc(side.how) + "</span>" : "") + "</span>" +
             '<span class="row" style="gap:0.8rem">' + (n > 1 && c.customSide === undefined ? '<button class="link-btn" data-act="swap-side">Swap</button>' : "") +
-            '<button class="link-btn" data-side-sheet="card">Change</button></span></div>'
+            '<button class="link-btn" data-side-sheet="card">Change</button>' +
+            '<button class="icon-btn" data-act="remove-side" aria-label="Remove side" title="Remove side">✕</button></span></div>'
           : '<div style="margin-top:0.5rem"><button class="link-btn" data-side-sheet="card">+ Add a side</button></div>';
       })() +
       '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + (c.raw && !cardSide(c) ? "" : balanceBadge(uniq((c.comp || []).concat((cardSide(c) || {}).comp || [])))) + '<span class="spacer"></span>' + stars(c) + '<span class="small">' + recipeLink(c) + "</span></div>" +
       '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
-      '<button data-decide="skip">Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
+      '<button data-decide="skip"' + (c.source !== "Saved" ? ' title="Saves it to your list for another week"' : "") + '>Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
       '<button class="btn block ghost" style="margin-top:0.5rem" data-act="yes-but">Yes, but let\'s make…</button>' +
       '<div class="row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.3rem 1rem">' +
-        (c.source !== "Saved" ? '<button class="link-btn" data-decide="later">+ Save to our list for another week</button>' : "") +
+
         '<button class="link-btn" data-act="dislike">This reminds me — we don\'t like…</button>' +
         '<span class="spacer"></span><button class="link-btn" data-act="steer">Change direction</button>' +
       "</div></article></div>" + status;
@@ -1482,7 +1485,8 @@
         (e.side
           ? '<div class="side-line"><span><b>With:</b> ' + esc(e.side.split(" — ")[0]) + '<span class="small muted">' + (e.side.indexOf(" — ") !== -1 ? " · " + esc(e.side.split(" — ").slice(1).join(" — ")) : "") + "</span></span>" +
             (e.status !== "Cooked" ? '<span class="row" style="gap:0.8rem"><button class="link-btn" data-swap-side="' + esc(e.id) + '">Swap</button>' +
-              '<button class="link-btn" data-side-sheet="' + esc(e.id) + '">Change</button></span>' : "") + "</div>"
+              '<button class="link-btn" data-side-sheet="' + esc(e.id) + '">Change</button>' +
+              '<button class="icon-btn" data-remove-side="' + esc(e.id) + '" aria-label="Remove side" title="Remove side">✕</button></span>' : "") + "</div>"
           : (e.status !== "Cooked" ? '<div style="margin-top:0.5rem"><button class="link-btn" data-side-sheet="' + esc(e.id) + '">+ Add a side</button></div>' : "")) +
         (e.status === "Cooked"
           ? (e.leftoverIdea
@@ -1906,6 +1910,11 @@
       act("setSide", { entryId: sw.id, side: sw.side, sideIngredients: sw.sideIngredients }).catch(function () { loadWeek(); });
       return;
     }
+    if (a("data-remove-side")) {
+      $("sheetBody").setAttribute("data-side-target", a("data-remove-side"));
+      applySide("");
+      return;
+    }
     if (a("data-side-sheet")) { sideSheet(a("data-side-sheet")); return; }
     if (t.hasAttribute("data-pick-side")) { applySide(a("data-pick-side")); return; }
     if (a("data-steer")) { steer(a("data-steer")); return; }
@@ -2000,6 +2009,7 @@
       case "close-sheet": leftoverReq++; yesButReq++; closeSheet(); break;
       case "yes-but": yesButSheet(""); break;
       case "steer": S.deck.steer = true; render(); break;
+      case "remove-side": if (S.deck && S.deck.current) { S.deck.current.customSide = null; render(); } break;
       case "swap-side": if (S.deck && S.deck.current) { S.deck.current.sideIndex = (S.deck.current.sideIndex || 0) + 1; render(); } break;
       case "keep-going": steer(""); break;
       case "dislike":
