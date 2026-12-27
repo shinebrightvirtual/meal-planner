@@ -1,4 +1,4 @@
-# Dinner Plan
+# What's for Dinner
 
 A small phone-friendly app for picking **5 dinners a week** by saying yes or no to suggestions, instead of coming up with ideas from scratch.
 

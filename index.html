@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Dinner Plan</title>
+<title>What's for Dinner</title>
 <style>
   :root {
     --bg: #e9e4dc;
@@ -59,6 +59,8 @@
   }
   .appbar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
   .appbar h1 { margin: 0; font-size: 1.25rem; }
+  #homeLink { font: inherit; color: inherit; padding: 0; text-align: left; }
+  .home-more { display: block; width: 100%; padding: 1rem; font-size: 1rem; border-style: dashed; }
   .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
   .week-switch button { width: 32px; height: 32px; border-radius: var(--radius-sm); font-size: 1.1rem; color: var(--primary-dark); }
   .week-switch button:active { background: var(--primary-light); }
@@ -313,7 +315,7 @@
 <body>
 <header class="appbar">
   <div class="appbar-inner">
-    <h1>Dinner Plan</h1>
+    <h1><button type="button" id="homeLink" aria-label="Home">What's for Dinner</button></h1>
     <div class="week-switch">
       <button type="button" id="prevWeek" aria-label="Previous week">‹</button>
       <div>
@@ -1396,6 +1398,18 @@
         (entries.length ? '<div style="margin-top:0.6rem"><button class="link-btn" data-home-go="' + wk + '|groceries">Grocery list →</button></div>' : "") +
         "</div>";
     });
+    // Weeks further out that already have dinners, then a button for the next open week.
+    var later = uniq(S.log.filter(function (e) { return e.weekOf > addDays(now, 7) && e.status !== "Never"; })
+      .map(function (e) { return e.weekOf; })).sort();
+    later.forEach(function (wk) {
+      var n = weekEntries(wk).length;
+      cards.push('<div class="card home-week"><div class="when">Coming up</div><h2>' + esc(fmtShort(wk)) + " – " + esc(fmtShort(addDays(wk, 6))) + "</h2>" +
+        '<div class="small muted" style="margin-bottom:0.8rem">' + n + " of " + TOTAL + " planned: " + esc(weekEntries(wk).map(function (e) { return e.name; }).join(", ")) + "</div>" +
+        '<div class="actions"><button class="btn ghost" data-home-go="' + wk + '|week">See dinners</button><button class="btn ghost" data-home-go="' + wk + '|plan">' + (n >= TOTAL ? "Change" : "Keep planning") + "</button></div></div>");
+    });
+    var open = addDays(later.length ? later[later.length - 1] : now, 7);
+    if (weekEntries(open).length || open === addDays(now, 7)) open = addDays(open, 7);
+    cards.push('<button class="btn ghost home-more" data-home-go="' + open + '|plan">+ Plan the week of ' + esc(fmtShort(open)) + "</button>");
     $("tab-home").innerHTML = cards.join("");
   }
   function goWeek(wk, tab) {
@@ -1935,6 +1949,7 @@
     window.scrollTo(0, 0);
   });
 
+  $("homeLink").addEventListener("click", function () { S.tab = "home"; S.weekView = "list"; render(); window.scrollTo(0, 0); });
   $("prevWeek").addEventListener("click", function () { switchWeek(-7); });
   $("nextWeek").addEventListener("click", function () { switchWeek(7); });
   $("weekNav").addEventListener("click", function (e) {
