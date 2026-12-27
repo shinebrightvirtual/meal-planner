@@ -116,7 +116,8 @@ async function provision() {
     "Leftover Ingredients": { rich_text: {} },
     "Last Made": { date: {} },
     "Times Made": { number: { format: "number" } },
-    "Never Suggest": { checkbox: {} }
+    "Never Suggest": { checkbox: {} },
+    "Last Passed": { date: {} }
   };
   const missing = {};
   for (const [name, def] of Object.entries(wanted)) {
@@ -271,6 +272,7 @@ function ideaFromPage(page) {
     favorite: Boolean(p.Favorite && p.Favorite.checkbox),
     neverSuggest: Boolean(p["Never Suggest"] && p["Never Suggest"].checkbox),
     lastMade: readDate(p["Last Made"]),
+    lastPassed: readDate(p["Last Passed"]),
     timesMade: (p["Times Made"] && p["Times Made"].number) || 0,
     leftoverIdea: readText(p["Leftover Idea"]),
     leftoverIngredients: readList(p["Leftover Ingredients"]),

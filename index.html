@@ -362,6 +362,8 @@
   var DEFAULT_STAPLES = ["Salt", "Pepper", "Olive oil", "Butter", "Garlic", "Flour", "Sugar", "Spices"];
   var TOTAL = 5;
   var STEER_AFTER = 12;
+  var SAVED_PASS_LIMIT = 9; // saved meals in a row with no pick before switching to new recipes
+  var ROTATE_DAYS = 28;     // how long a passed-on meal stays toward the back
   var DIRECTIONS = ["Lighter", "Heartier, comfort food", "Quicker & easier", "More veggies", "Mexican", "Italian", "Asian",
     "Mediterranean", "Something we've never made", "Fewer casseroles & pasta"];
 
@@ -742,13 +744,15 @@
         else {
           res.idea = { id: uid("local-idea"), name: b.meal.name, ingredients: b.meal.ingredients || [], comp: b.meal.comp || [],
             effort: b.meal.effort || "medium", tags: ["To try"], mealTypes: ["dinner"], favorite: false, neverSuggest: false,
-            lastMade: null, timesMade: 0, leftoverIdea: "", leftoverIngredients: [], recipe: b.meal.recipe || null };
+            lastMade: null, lastPassed: b.passedOn || null, timesMade: 0, leftoverIdea: "", leftoverIngredients: [], recipe: b.meal.recipe || null };
           d.ideas.push(res.idea);
         }
       } else if (action === "setSide") {
         var se = find(d.log, b.entryId); se.side = b.side || ""; se.sideIngredients = b.sideIngredients || []; res.entry = se;
       } else if (action === "setLeftover") {
         var le = find(d.log, b.entryId); le.leftoverIdea = b.idea || ""; res.entry = le;
+      } else if (action === "passed") {
+        var pi = find(d.ideas, b.ideaId); if (pi) { pi.lastPassed = b.date; res.idea = pi; }
       } else if (action === "favoriteIdea") {
         var fav = find(d.ideas, b.ideaId); fav.favorite = Boolean(b.value); res.idea = fav;
       }
@@ -1000,7 +1004,8 @@
       var score = (i.favorite ? 4 : 0) + 3 * hits(freeUse, i.ingredients).length + 2 * hits(freeHave, i.ingredients).length -
         3 * conflictsFor(i.ingredients).length +
         vibeScore(i, w.vibe + " " + ((S.deck && S.deck.direction) || "")) * (S.deck && S.deck.direction ? 2 : 1) +
-        (isToTry(i) && !i.timesMade ? 2 : 0) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
+        (isToTry(i) && !i.timesMade ? 2 : 0) -
+        (i.lastPassed && daysSince(i.lastPassed) < ROTATE_DAYS ? 6 * (1 - daysSince(i.lastPassed) / ROTATE_DAYS) : 0) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
       return { idea: i, score: score };
     }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return savedCard(x.idea); });
   }
@@ -1019,7 +1024,7 @@
 
   function startDeck() {
     S.deck = { saved: [], fresh: [], current: null, last: null, shown: {}, aiLoading: false, aiError: null, aiRounds: 0,
-      dealt: 0, steer: false, direction: "", passed: [] };
+      dealt: 0, steer: false, direction: "", passed: [], savedPasses: 0, savedOff: false };
     S.deck.saved = rankSaved();
     S.planMode = "deck";
     if (S.ai) fetchIdeas();
@@ -1035,6 +1040,12 @@
     if (q.need === 0) return;
     // After a dozen ideas without filling the week, ask which way to go.
     if (d.dealt >= STEER_AFTER) { d.steer = true; return; }
+    if (d.savedOff && S.ai) {
+      if (d.fresh.length) d.current = d.fresh.shift();
+      if (d.current) { d.dealt += 1; d.last = "new"; d.shown[lc(d.current.name)] = true; }
+      if (!d.aiLoading && d.fresh.length < 2 && d.aiRounds < 4) fetchIdeas();
+      return;
+    }
     var pickNew = q.newLeft > 0 && d.fresh.length && (q.savedLeft === 0 || d.last === "saved" || !d.saved.length);
     if (pickNew) d.current = d.fresh.shift();
     else if (q.savedLeft > 0 && d.saved.length) d.current = d.saved.shift();
@@ -1071,7 +1082,7 @@
       body: {
         have: freeItems(w.have), useUp: freeItems(w.useUp), vibe: w.vibe, month: MONTHS[new Date().getMonth()],
         alreadyUsed: (w.useUp || []).concat(w.have || []).filter(function (x) { return used[lc(x)]; }),
-        count: Math.min(8, Math.max(q.newLeft, 1) + 3),
+        count: Math.min(8, Math.max(d.savedOff ? q.need : q.newLeft, 1) + 3),
         dislikes: dislikes(), direction: d.direction, passed: d.direction ? d.passed.slice(-20) : [],
         exclude: Object.keys(exclude).slice(0, 120)
       }
@@ -1228,7 +1239,7 @@
       var sk = load(skippedKey(), []);
       sk.push(lc(c.name));
       save(skippedKey(), sk);
-      act("saveIdea", { meal: meal }).catch(function () {});
+      act("saveIdea", { meal: meal, passedOn: isoLocal(new Date()) }).catch(function () {});
       toast("Saved to your list" + (S.remote ? " in Notion" : "") + " to try another week");
     } else if (choice === "skip") {
       var skipped = load(skippedKey(), []);
@@ -1240,6 +1251,24 @@
       toast("Got it — we won't suggest " + c.name + " again.");
     }
     if (choice !== "yes") d.passed.push(c.name);
+    if (c.source === "Saved") {
+      if (choice === "yes") d.savedPasses = 0;
+      else {
+        d.savedPasses += 1;
+        if (choice === "skip" && c.ideaId) {
+          var pi = ideaById(c.ideaId);
+          if (pi) pi.lastPassed = isoLocal(new Date());
+          act("passed", { ideaId: c.ideaId, date: isoLocal(new Date()) }).catch(function () {});
+        }
+        if (d.savedPasses >= SAVED_PASS_LIMIT && S.ai && !d.savedOff) {
+          d.savedOff = true;
+          d.dealt = 0;
+          toast("None of your saved meals are landing — let's find new recipes.");
+        }
+      }
+    } else if (choice === "yes") {
+      d.savedPasses = 0;
+    }
     nextCard();
     render();
   }
@@ -1409,6 +1438,7 @@
     var c = d.current;
     var status = "";
     if (d.aiLoading) status = '<p class="small muted" style="text-align:center;margin:0.75rem 0 0">Claude is finding new recipes…</p>';
+    if (d.savedOff) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">Showing new recipes only. <button class="link-btn" data-act="saved-on">Show our saved meals again</button></p>';
     if (d.direction) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">Heading toward: <b>' + esc(d.direction) + "</b></p>";
     if (d.aiError) status = '<div class="banner error" style="margin-top:0.75rem">' + esc(d.aiError) + ' <button class="link-btn" data-act="retry-ai">Try again</button></div>';
 
@@ -2041,6 +2071,7 @@
       case "close-sheet": leftoverReq++; yesButReq++; closeSheet(); break;
       case "yes-but": yesButSheet(""); break;
       case "steer": S.deck.steer = true; render(); break;
+      case "saved-on": S.deck.savedOff = false; S.deck.savedPasses = 0; S.deck.saved = rankSaved().filter(function (x) { return !S.deck.shown[lc(x.name)]; }); if (!S.deck.current) nextCard(); render(); break;
       case "remove-side": if (S.deck && S.deck.current) { S.deck.current.customSide = null; render(); } break;
       case "swap-side": if (S.deck && S.deck.current) { S.deck.current.sideIndex = (S.deck.current.sideIndex || 0) + 1; render(); } break;
       case "keep-going": steer(""); break;

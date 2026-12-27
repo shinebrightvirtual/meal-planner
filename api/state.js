@@ -169,7 +169,10 @@ const actions = {
     if (!meal.name) throw badRequest("meal");
     const existing = await N.queryAll(db.ideasId, { filter: { property: "Name", title: { equals: meal.name } } });
     if (existing.length) return { idea: N.ideaFromPage(existing[0]) };
-    const page = await createPage(db.ideasId, N.ideaProperties(meal, { Tags: { multi_select: [{ name: "To try" }] } }));
+    const extra = { Tags: { multi_select: [{ name: "To try" }] } };
+    // Passed on this week, so it rotates back in a few weeks rather than next week.
+    if (isDate(b.passedOn)) extra["Last Passed"] = N.date(b.passedOn);
+    const page = await createPage(db.ideasId, N.ideaProperties(meal, extra));
     return { idea: N.ideaFromPage(page) };
   },
 
@@ -186,6 +189,12 @@ const actions = {
   async setLeftover(db, b) {
     const page = await updatePage(b.entryId, { "Leftover Idea": N.text(String(b.idea || "").slice(0, 400)) });
     return { entry: N.entryFromPage(page) };
+  },
+
+  // "Not this week" on a saved meal: remember it so it rotates to the back for a while.
+  async passed(db, b) {
+    const page = await updatePage(b.ideaId, { "Last Passed": N.date(isDate(b.date) ? b.date : new Date().toISOString().slice(0, 10)) });
+    return { idea: N.ideaFromPage(page) };
   },
 
   async favoriteIdea(db, b) {
