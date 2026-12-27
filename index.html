@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Dinners">
+<meta name="apple-mobile-web-app-title" content="McKnight Kitchen">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>What's for Dinner</title>
+<title>McKnight Kitchen</title>
 <style>
   :root {
     --bg: #f5f1eb;
@@ -295,7 +295,7 @@
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar-h); }
+  .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabbar-h); }
   .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.7rem; color: var(--muted); position: relative; }
   .tabbar button svg { width: 24px; height: 24px; }
   .tabbar button.on { color: var(--primary); font-weight: 600; }
@@ -362,7 +362,7 @@
 <body>
 <header class="appbar">
   <div class="appbar-inner">
-    <h1><button type="button" id="homeLink" aria-label="Home">What's for Dinner</button></h1>
+    <h1><button type="button" id="homeLink" aria-label="Home">McKnight Kitchen</button></h1>
     <div class="week-switch">
       <button type="button" id="prevWeek" aria-label="Previous week">‹</button>
       <div>
@@ -389,10 +389,6 @@
     <button type="button" data-tab="home" class="on">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>
       Home
-    </button>
-    <button type="button" data-tab="plan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="13" height="16" rx="2.5"/><path d="M8 3h10.5A2.5 2.5 0 0 1 21 5.5V17"/><path d="M8.5 13l2 2 4-4.5"/></svg>
-      Plan
     </button>
     <button type="button" data-tab="week">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="3.5"/><path d="M12 2.5v1.5"/></svg>
@@ -940,7 +936,7 @@
       return '<span class="chip on">' + (met ? "✓ " : "") + esc(x) + (met ? " <small>(" + esc(met.name) + ")</small>" : "") +
         ' <button class="x" data-remove-want="' + esc(x) + '" aria-label="Remove ' + esc(x) + '">×</button></span>';
     }).join("");
-    return '<p class="hint">A dinner, an ingredient, or a mood. We\'ll work these in first.</p>' +
+    return '<p class="hint">A dinner, an ingredient, or a mood.</p>' +
       (chips ? '<div class="chips" style="margin-bottom:0.6rem">' + chips + "</div>" : "") +
       '<form class="add-input" data-add="want"><input name="item" placeholder="e.g. salmon tortellini, soup, something with steak" autocomplete="off"><button class="btn small ghost">Add</button></form>';
   }
@@ -1133,10 +1129,10 @@
     var w = S.week;
     var useHits = hits(freeItems(w.useUp), idea.ingredients);
     var haveHits = hits(freeItems(w.have), idea.ingredients);
-    var why = [idea.favorite ? "One of your favorites" : isToTry(idea) && !idea.timesMade ? "You saved this one to try" : "From your saved meals"];
+    var why = [idea.favorite ? "A favorite" : isToTry(idea) && !idea.timesMade ? "On your to-try list" : "One of ours"];
     if (useHits.length) why.push("uses up your " + useHits.join(" & ").toLowerCase());
     else if (haveHits.length) why.push("uses the " + haveHits.join(" & ").toLowerCase() + " you have");
-    if (idea.lastMade) why.push(daysSince(idea.lastMade) > 60 ? "haven't had it since " + fmtShort(idea.lastMade) : "last made " + fmtShort(idea.lastMade));
+    if (idea.lastMade) why.push(daysSince(idea.lastMade) > 60 ? "last had " + fmtShort(idea.lastMade) : "had " + fmtShort(idea.lastMade));
     return {
       key: "saved:" + idea.id, source: "Saved", ideaId: idea.id, favorite: idea.favorite,
       name: idea.name, why: why.join(" · ") + ".", effort: idea.effort, comp: idea.comp,
@@ -1330,7 +1326,7 @@
       d.fresh = d.fresh.filter(function (c) { return !dislikedIn(c).length; });
       if (d.current && dislikedIn(d.current).length) { d.passed.push(d.current.name); nextCard(); }
     }
-    toast("Noted — no more " + item.toLowerCase() + ".");
+    toast("No more " + item.toLowerCase());
     render();
   }
 
@@ -1372,7 +1368,7 @@
     if (choice === "skip" && c.source !== "Saved") choice = "later";
     if (choice === "yes") {
       addCardToWeek(c);
-      if (quotas().need === 0) toast("That's 5! Your week is set.");
+      if (quotas().need === 0) toast("That's all 5!");
       refreshDeck();
     } else if (choice === "later") {
       var meal = mealPayload(c);
@@ -1380,7 +1376,7 @@
       sk.push(lc(c.name));
       save(skippedKey(), sk);
       act("saveIdea", { meal: meal, passedOn: isoLocal(new Date()) }).catch(function () {});
-      toast("Saved to your list" + (S.remote ? " in Notion" : "") + " to try another week");
+      toast("Saved for another week");
     } else if (choice === "skip") {
       var skipped = load(skippedKey(), []);
       skipped.push(lc(c.name));
@@ -1388,7 +1384,7 @@
     } else if (choice === "never") {
       if (c.ideaId) { var i = ideaById(c.ideaId); if (i) i.neverSuggest = true; }
       act("block", { weekOf: S.weekOf, meal: mealPayload(c) }).catch(function () {});
-      toast("Got it — we won't suggest " + c.name + " again.");
+      toast("Won't show " + c.name + " again");
     }
     if (choice !== "yes") d.passed.push(c.name);
     if (c.source === "Saved") {
@@ -1403,7 +1399,7 @@
         if (d.savedPasses >= SAVED_PASS_LIMIT && S.ai && !d.savedOff) {
           d.savedOff = true;
           d.dealt = 0;
-          toast("None of your saved meals are landing — let's find new recipes.");
+          toast("Switching to new recipes");
         }
       }
     } else if (choice === "yes") {
@@ -1423,7 +1419,7 @@
     var dot = $("syncDot");
     dot.textContent = S.store ? (S.remote ? "● Synced with Notion" : "On this device only") : "";
     dot.className = "sync-dot" + (S.remote ? " on" : "");
-    document.querySelectorAll(".tabbar button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === S.tab); });
+    document.querySelectorAll(".tabbar button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === (S.tab === "plan" ? "home" : S.tab)); });
     ["home", "plan", "week", "groceries", "history"].forEach(function (t) { $("tab-" + t).hidden = S.tab !== t; });
     var n = weekEntries().length;
     var wc = $("weekCount");
@@ -1510,7 +1506,7 @@
     render();
     if (!left.length) return;
     openSheet("<h2>Enjoy your night out!</h2>" +
-      '<p class="hint">That leaves an extra dinner this week. Move one to next week so the groceries don\'t go to waste?</p>' +
+      '<p class="hint">Want to move one dinner to next week so the groceries don\'t go bad?</p>' +
       left.map(function (e) {
         return '<div class="move-row"><span>' + esc(e.name) + '</span><button class="btn small ghost" data-move-next="' + esc(e.id) + '">Move to week of ' + esc(fmtShort(nextWk)) + "</button></div>";
       }).join("") +
@@ -1647,7 +1643,7 @@
       {
         q: "Anything to use up?",
         body:
-          '<p class="hint">Things that will go bad soon.</p>' +
+          '<p class="hint">Stuff that needs to get used soon.</p>' +
           (w.useUp.length ? '<div class="chips">' + useChips + "</div>" : "") +
           (function () {
             var pl = pantryLeft();
@@ -1685,7 +1681,7 @@
         (S.ai
           ? '<div class="row"><span class="stepper"><button data-saved-step="-1">−</button><b>' + w.savedPerWeek + '</b><button data-saved-step="1">+</button></span>' +
             '<span class="small">from your saved meals, ' + (TOTAL - w.savedPerWeek) + " new ideas</span></div>"
-          : '<p class="small muted">All 5 suggestions come from your saved meals until Claude is connected.</p>') +
+          : '<p class="small muted">Only your saved meals for now. New recipes need Claude hooked up.</p>') +
         '<div class="section-label">Foods we don\'t like</div>' +
         '<div class="chips">' + (dislikes().length ? chipList(dislikes(), "use", "data-remove-dislike") : '<span class="small muted">Nothing yet</span>') + "</div>" +
         '<form class="add-input" data-add="dislikes"><input name="item" placeholder="e.g. Beans" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
@@ -1711,34 +1707,33 @@
     var d = S.deck;
     var q = quotas();
     if (q.need === 0) {
-      return '<div class="card empty"><b>Your ' + TOTAL + ' dinners are set.</b><p class="small">The grocery list is ready too.</p>' +
+      return '<div class="card empty"><b>Done! All ' + TOTAL + ' dinners picked.</b><p class="small">Grocery list is ready.</p>' +
         '<div class="row" style="justify-content:center;gap:0.6rem;margin-top:0.6rem"><button class="btn" data-goto="week">See this week</button><button class="btn ghost" data-goto="groceries">Groceries</button></div></div>';
     }
     var outOfIdeas = !d.current && !d.aiLoading && !d.steer;
     if (d.steer || outOfIdeas) {
-      return '<div class="card"><h2>' + (outOfIdeas ? "That's all the ideas for now" : "Not feeling these?") + '</h2><p class="hint">' +
-        (outOfIdeas ? "" : "That\'s " + STEER_AFTER + " ideas. ") + "Which direction should we go? " +
-        (d.direction ? "(Heading toward: <b>" + esc(d.direction) + "</b>.) " : "") +
-        (S.ai ? "We'll look for different recipes." : "We'll reshuffle your list.") + "</p>" +
+      return '<div class="card"><h2>' + (outOfIdeas ? "That's all the ideas for now" : "Nothing sounding good?") + '</h2><p class="hint">' +
+        "What are you in the mood for? " +
+        (d.direction ? "(Right now: <b>" + esc(d.direction) + "</b>.)" : "") + "</p>" +
         '<div class="chips">' + DIRECTIONS.map(function (x) { return '<button class="chip" data-steer="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
-        '<form class="add-input" data-add="direction"><input name="item" placeholder="Or say it your way, e.g. more like tacos" autocomplete="off"><button class="btn small">Go</button></form>' +
-        (outOfIdeas && !S.ai ? "" : '<div style="margin-top:0.8rem"><button class="link-btn" data-act="keep-going">' + (outOfIdeas ? "Just get more ideas" : "Keep going as is") + "</button></div>") +
+        '<form class="add-input" data-add="direction"><input name="item" placeholder="Or type it, like more like tacos" autocomplete="off"><button class="btn small">Go</button></form>' +
+        (outOfIdeas && !S.ai ? "" : '<div style="margin-top:0.8rem"><button class="link-btn" data-act="keep-going">' + (outOfIdeas ? "Just show more" : "Keep going") + "</button></div>") +
         "</div>" + (d.aiError ? '<div class="banner error" style="margin-top:0.75rem">' + esc(d.aiError) + "</div>" : "");
     }
     var c = d.current;
     var status = "";
-    if (d.aiLoading) status = '<p class="small muted" style="text-align:center;margin:0.75rem 0 0">Claude is finding new recipes…</p>';
-    if (d.savedOff) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">Showing new recipes only. <button class="link-btn" data-act="saved-on">Show our saved meals again</button></p>';
-    if (d.direction) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">Heading toward: <b>' + esc(d.direction) + "</b></p>";
+    if (d.aiLoading) status = '<p class="small muted" style="text-align:center;margin:0.75rem 0 0">Finding new recipes…</p>';
+    if (d.savedOff) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">New recipes only. <button class="link-btn" data-act="saved-on">Show our meals too</button></p>';
+    if (d.direction) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">Looking for: <b>' + esc(d.direction) + "</b></p>";
     if (d.aiError) status = '<div class="banner error" style="margin-top:0.75rem">' + esc(d.aiError) + ' <button class="link-btn" data-act="retry-ai">Try again</button></div>';
 
     if (!c) {
       if (d.aiLoading) {
-        return '<div class="deck-wrap empty"><div class="suggestion loading-card"><div class="spinner"></div><b>Looking up recipes that fit your week…</b>' +
-          '<p class="small muted">This takes about 30 seconds.</p></div></div>';
+        return '<div class="deck-wrap empty"><div class="suggestion loading-card"><div class="spinner"></div><b>Finding recipes…</b>' +
+          '<p class="small muted">Takes about 30 seconds.</p></div></div>';
       }
-      return '<div class="card empty"><b>That\'s all the ideas for now.</b><p class="small">' +
-        (S.ai ? "Ask for another batch, or change what you have or the vibe." : "Add more meals to your Notion database, or connect Claude for new ideas.") +
+      return '<div class="card empty"><b>Out of ideas for now.</b><p class="small">' +
+        (S.ai ? "Get more, or change your answers." : "Add more meals in Notion.") +
         "</p>" + (S.ai ? '<button class="btn" data-act="more-ai">Get more ideas</button>' : "") + "</div>" + status;
     }
 
@@ -1776,8 +1771,8 @@
       '<button data-decide="skip"' + (c.source !== "Saved" ? ' title="Saves it to your list for another week"' : "") + '>Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
       '<div class="row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.3rem 1rem">' +
 
-        '<button class="link-btn" data-act="dislike">This reminds me — we don\'t like…</button>' +
-        '<span class="spacer"></span><button class="link-btn" data-act="steer">Change direction</button>' +
+        '<button class="link-btn" data-act="dislike">We don\'t like something in this</button>' +
+        '<span class="spacer"></span><button class="link-btn" data-act="steer">Not in the mood</button>' +
       "</div></article></div>" + status;
   }
 
@@ -1811,7 +1806,7 @@
         esc(prevLeft.map(function (e) { return e.name; }).join(", ")) + '). <button class="link-btn" data-act="carry-over">Move to this week</button></div>';
     }
     if (!entries.length) {
-      el.innerHTML = html + '<div class="card empty"><b>No dinners picked yet.</b><p class="small">Say yes to a few suggestions and they\'ll show up here.</p>' +
+      el.innerHTML = html + '<div class="card empty"><b>No dinners yet.</b><p class="small">Pick some on Home and they\'ll show up here.</p>' +
         '<button class="btn" data-goto="plan">Start planning</button></div>';
       return;
     }
@@ -1897,7 +1892,7 @@
     var picked = entries.filter(function (e) { return skip.indexOf(e.id) === -1; });
     var html = '<div class="no-print"><button class="link-btn" data-act="recipes-back">← Back to this week</button>' +
       '<div class="card" style="margin-top:0.6rem"><h2>Recipes to print</h2>' +
-      '<p class="hint">Uncheck any you already know by heart.</p><div class="r-pick">' +
+      '<p class="hint">Uncheck any you don\'t need.</p><div class="r-pick">' +
       entries.map(function (e) {
         return '<label><input type="checkbox" data-recipe-pick="' + esc(e.id) + '"' + (skip.indexOf(e.id) === -1 ? " checked" : "") + "><span>" + esc(e.name) +
           (e.recipe ? "" : ' <span class="small muted">· ' + (S.ai ? "Claude will write one" : "no recipe link") + "</span>") + "</span></label>";
@@ -1907,7 +1902,7 @@
     html += picked.map(function (e) {
       var r = S.recipes[e.id];
       if (!r || r.loading) {
-        return '<div class="recipe"><h2>' + esc(e.name) + '</h2><p class="small muted no-print">Getting the recipe…</p></div>';
+        return '<div class="recipe"><h2>' + esc(e.name) + '</h2><p class="small muted no-print">Loading recipe…</p></div>';
       }
       if (!r.recipe) {
         return '<div class="recipe"><h2>' + esc(e.name) + "</h2>" +
@@ -1951,7 +1946,7 @@
   function printWhenReady() {
     var skip = load(recipeSkipKey(), []);
     var waiting = weekEntries().some(function (e) { return skip.indexOf(e.id) === -1 && (!S.recipes[e.id] || S.recipes[e.id].loading); });
-    if (waiting) { toast("Still getting recipes — this prints as soon as they're in"); setTimeout(printWhenReady, 1000); return; }
+    if (waiting) { toast("Still loading. It'll print when ready."); setTimeout(printWhenReady, 1000); return; }
     window.print();
   }
 
@@ -1960,7 +1955,7 @@
     var g = groceryItems();
     var checked = load("mp:grocery:" + S.weekOf, []);
     if (!weekEntries().length) {
-      el.innerHTML = '<div class="card empty"><b>Nothing to buy yet.</b><p class="small">Pick your dinners and the list builds itself.</p><button class="btn" data-goto="plan">Start planning</button></div>';
+      el.innerHTML = '<div class="card empty"><b>Nothing on the list yet.</b><p class="small">Pick some dinners first.</p><button class="btn" data-goto="plan">Start planning</button></div>';
       return;
     }
     var groups = {};
@@ -2000,7 +1995,7 @@
       var cooked = S.log.filter(function (e) { return e.status === "Cooked"; })
         .sort(function (a, b) { return String(b.cookedOn || "").localeCompare(String(a.cookedOn || "")); });
       if (!cooked.length) {
-        el.innerHTML = seg + '<div class="card empty"><b>Nothing logged yet.</b><p class="small">Tap “Cooked it” on a dinner and it lands here.</p></div>';
+        el.innerHTML = seg + '<div class="card empty"><b>Nothing here yet.</b><p class="small">Dinners you mark as cooked show up here.</p></div>';
         return;
       }
       el.innerHTML = seg + '<div class="card">' + cooked.map(function (e) {
@@ -2043,7 +2038,7 @@
 
   function askRating(entry) {
     openSheet('<h2>How was ' + esc(entry.name) + "?</h2>" +
-      '<p class="hint">This goes in your history so the suggestions get better.</p><div class="choices">' +
+      '<p class="hint">How was it?</p><div class="choices">' +
       '<button data-rate="Loved">Loved it<small>Saves it to your favorites' + (S.remote ? " in Notion" : "") + "</small></button>" +
       '<button data-rate="Fine">It was fine<small>Might come back around later</small></button>' +
       '<button data-rate="Not again">Not again<small>We won\'t suggest it again</small></button></div>' +
@@ -2059,7 +2054,7 @@
     var seen = {};
     picks = picks.filter(function (x) { if (seen[x.name]) return false; seen[x.name] = true; return true; });
     openSheet("<h2>What should we have with " + esc(meal.name) + "?</h2>" +
-      '<p class="hint">Type anything — mashed potatoes, corn on the cob, Grandma\'s rolls — or tap one.</p>' +
+      '<p class="hint">Type anything, or tap one.</p>' +
       '<form class="add-input" data-add="side"><input name="item" placeholder="e.g. mashed potatoes" autocomplete="off"><button class="btn small">Use it</button></form>' +
       '<div class="chips" style="margin-top:0.8rem">' + picks.map(function (x) { return '<button class="chip" data-pick-side="' + esc(x.name) + '">' + esc(x.name) + "</button>"; }).join("") + "</div>" +
       '<div class="row" style="margin-top:0.9rem"><button class="link-btn" data-pick-side="">No side</button><span class="spacer"></span><button class="btn small ghost" data-act="close-sheet">Cancel</button></div>');
@@ -2323,7 +2318,7 @@
       var target = S.log.filter(function (x) { return x.id === id; })[0];
       if (target) { target.status = "Cooked"; target.rating = rating; target.cookedOn = isoLocal(new Date()); render(); }
       act("cooked", { entryId: id, rating: rating, cookedOn: isoLocal(new Date()) }).then(function () {
-        if (rating === "Loved") toast("Saved to favorites" + (S.remote ? " in Notion" : "") + " ♥");
+        if (rating === "Loved") toast("Added to favorites");
         render();
       }).catch(function () { loadWeek(); });
       if (target && !target.leftoverIdea) askLeftovers(target);
@@ -2337,7 +2332,7 @@
       if (hi) hi.favorite = value;
       render();
       act("favorite", { entryId: he.id, value: value }).then(function () {
-        if (value) toast("Saved to favorites" + (S.remote ? " in Notion" : "") + " ♥");
+        if (value) toast("Added to favorites");
         render();
       }).catch(function () { loadWeek(); });
       return;
@@ -2416,7 +2411,7 @@
     if (a("data-remove")) {
       var re = S.log.filter(function (x) { return x.id === a("data-remove"); })[0];
       if (!re || !confirm("Take " + re.name + " off this week?")) return;
-      if (isTaco(re)) { w.tacoNight = "skip"; saveWeekSoon(); toast("No tacos this week. They'll be back next week."); }
+      if (isTaco(re)) { w.tacoNight = "skip"; saveWeekSoon(); toast("No tacos this week"); }
       S.log = S.log.filter(function (x) { return x.id !== re.id; });
       render();
       act("removeFromWeek", { entryId: re.id }).catch(function () { loadWeek(); });
@@ -2426,10 +2421,10 @@
       var meal;
       if (a("data-readd-entry")) {
         var src = S.log.filter(function (x) { return x.id === a("data-readd-entry"); })[0];
-        meal = Object.assign(mealPayload(src), { source: src.ideaId ? "Saved" : "New idea", why: "Back by request." });
+        meal = Object.assign(mealPayload(src), { source: src.ideaId ? "Saved" : "New idea", why: "Added back." });
       } else {
         var card = savedCard(ideaById(a("data-readd-idea")));
-        meal = Object.assign(mealPayload(card), { why: "Back by request." });
+        meal = Object.assign(mealPayload(card), { why: "Added back." });
       }
       if (weekEntries().length >= TOTAL && !confirm("You already have " + TOTAL + " dinners this week. Add it anyway?")) return;
       act("addToWeek", { weekOf: S.weekOf, meal: meal }).then(function () { toast("Added to this week"); render(); }).catch(function () {});
@@ -2449,7 +2444,7 @@
       case "keep-going": steer(""); break;
       case "dislike":
         var dc = S.deck && S.deck.current;
-        openSheet("<h2>What don't you like?</h2><p class=\"hint\">Tap it and we'll never suggest dinners with it again.</p>" +
+        openSheet("<h2>What don't you like?</h2><p class=\"hint\">We won't show dinners with it again.</p>" +
           '<div class="chips">' + (dc ? (dc.ingredients || []) : []).map(function (x) { return '<button class="chip" data-dislike-pick="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
           '<form class="add-input" data-add="dislike"><input name="item" placeholder="Something else, e.g. Beans" autocomplete="off"><button class="btn small">Add</button></form>' +
           '<button class="btn block ghost" style="margin-top:0.8rem" data-act="close-sheet">Cancel</button>');
@@ -2487,7 +2482,7 @@
         });
         var text = "Groceries for the week of " + fmtShort(S.weekOf) + "\n\n" + (lines.join("\n").trim() || "Nothing left to buy!");
         var copyIt = function () {
-          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied — paste it into a text or Notes"); });
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied! Paste it in a text."); });
         };
         // On phones this opens the share sheet (Messages, Notes, AirDrop…).
         if (navigator.share) navigator.share({ title: "Grocery list", text: text }).catch(function (err) { if (!err || err.name !== "AbortError") copyIt(); });

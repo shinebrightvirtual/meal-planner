@@ -61,7 +61,7 @@ Reply with only JSON, no other text, in exactly this shape:
   "suggestions": [
     {
       "name": "Short dish name",
-      "why": "One friendly sentence on why it fits this week (mention items it uses or the vibe).",
+      "why": "Short and casual, under 12 words, like a friend texting. Say what it uses or why it fits. No dashes, no exclamation points, no words like perfect or delicious.",
       "effort": "easy" | "medium" | "hard",
       "uses": ["only items from their have / use-up lists that this dish uses"],
       "ingredients": ["Chicken thighs", "Lemon", "..."],
@@ -134,7 +134,7 @@ What they have at home: ${have.length ? have.join(", ") : "nothing specific"}
 Include a simple side (vegetable, salad or starch) unless the dish is already a complete meal with a protein, a vegetable and a starch. "foodGroups" describes the main dish only.
 
 Reply with only JSON, no other text:
-{"suggestions": [{"name": "Short dish name", "why": "One sentence on this recipe.", "effort": "easy" | "medium" | "hard", "uses": [], "ingredients": ["..."], "foodGroups": ["protein"], "recipeUrl": "https://...", "recipeSource": "Site name", "rating": 4.8, "reviews": 950, "side": {"name": "...", "how": "...", "ingredients": ["..."], "foodGroups": ["veg"]} or null}]}`;
+{"suggestions": [{"name": "Short dish name", "why": "Short and casual, under 12 words.", "effort": "easy" | "medium" | "hard", "uses": [], "ingredients": ["..."], "foodGroups": ["protein"], "recipeUrl": "https://...", "recipeSource": "Site name", "rating": 4.8, "reviews": 950, "side": {"name": "...", "how": "...", "ingredients": ["..."], "foodGroups": ["veg"]} or null}]}`;
 }
 
 function leftoverPrompt(b) {

@@ -1,6 +1,6 @@
 {
-  "name": "What's for Dinner",
-  "short_name": "Dinners",
+  "name": "McKnight Kitchen",
+  "short_name": "McKnight Kitchen",
   "description": "Pick five dinners a week by saying yes or no, with leftovers and a grocery list.",
   "start_url": "/",
   "display": "standalone",
