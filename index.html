@@ -158,6 +158,16 @@
   .dots { display: flex; gap: 0.35rem; }
   .dot { width: 12px; height: 12px; border-radius: 1px; border: 2px solid var(--primary); }
   .dot.on { background: var(--primary); }
+  .home-week { padding: 1.1rem; }
+  .home-week .when { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .home-week h2 { margin: 0.15rem 0 0.6rem; }
+  .home-week ul { list-style: none; margin: 0.2rem 0 0.9rem; padding: 0; }
+  .home-week li { padding: 0.45rem 0; border-top: 1px solid var(--line); display: flex; gap: 0.5rem; align-items: baseline; }
+  .home-week li.done { color: var(--muted); }
+  .home-week li .mark { width: 1.1rem; flex: 0 0 auto; color: var(--primary); font-weight: 700; }
+  .home-week .actions { display: flex; gap: 0.6rem; }
+  .home-week .actions .btn { flex: 1; }
+  .home-week.current { border-left: 4px solid var(--primary); }
   .deck-wrap { position: relative; }
   .deck-wrap::before, .deck-wrap::after {
     content: ""; position: absolute; left: 10px; right: 10px; height: 100%; top: 6px;
@@ -236,7 +246,7 @@
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabbar-h); }
+  .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--tabbar-h); }
   .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.7rem; color: var(--muted); position: relative; }
   .tabbar button svg { width: 24px; height: 24px; }
   .tabbar button.on { color: var(--primary); font-weight: 600; }
@@ -318,7 +328,8 @@
 <main>
   <div id="globalBanner"></div>
   <div id="weekNav" class="no-print"></div>
-  <section class="tab-view" id="tab-plan"></section>
+  <section class="tab-view" id="tab-home"></section>
+  <section class="tab-view" id="tab-plan" hidden></section>
   <section class="tab-view" id="tab-week" hidden></section>
   <section class="tab-view" id="tab-groceries" hidden></section>
   <section class="tab-view" id="tab-history" hidden></section>
@@ -326,13 +337,17 @@
 
 <nav class="tabbar">
   <div class="tabbar-inner">
-    <button type="button" data-tab="plan" class="on">
+    <button type="button" data-tab="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>
+      Home
+    </button>
+    <button type="button" data-tab="plan">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="13" height="16" rx="2.5"/><path d="M8 3h10.5A2.5 2.5 0 0 1 21 5.5V17"/><path d="M8.5 13l2 2 4-4.5"/></svg>
       Plan
     </button>
     <button type="button" data-tab="week">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="3.5"/><path d="M12 2.5v1.5"/></svg>
-      This week
+      Week
       <span class="tab-count" id="weekCount" hidden></span>
     </button>
     <button type="button" data-tab="groceries">
@@ -777,7 +792,7 @@
     log: [],
     week: null,
     weekOf: load("mp:weekOf", null) || defaultWeekOf(),
-    tab: "plan",
+    tab: "home",
     planMode: "inputs",
     historyView: "cooked",
     weekView: "list",
@@ -1307,12 +1322,14 @@
   // Rendering
   // =====================================================================
   function render() {
-    $("weekLabel").textContent = "Week of " + fmtShort(S.weekOf);
+    var home = S.tab === "home";
+    $("weekLabel").textContent = home ? "" : "Week of " + fmtShort(S.weekOf);
+    $("prevWeek").style.visibility = $("nextWeek").style.visibility = home ? "hidden" : "";
     var dot = $("syncDot");
     dot.textContent = S.store ? (S.remote ? "● Synced with Notion" : "On this device only") : "";
     dot.className = "sync-dot" + (S.remote ? " on" : "");
     document.querySelectorAll(".tabbar button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === S.tab); });
-    ["plan", "week", "groceries", "history"].forEach(function (t) { $("tab-" + t).hidden = S.tab !== t; });
+    ["home", "plan", "week", "groceries", "history"].forEach(function (t) { $("tab-" + t).hidden = S.tab !== t; });
     var n = weekEntries().length;
     var wc = $("weekCount");
     wc.hidden = !n;
@@ -1343,10 +1360,49 @@
       $("tab-" + S.tab).innerHTML = S.error ? "" : '<div class="card loading-card"><div class="spinner"></div>Loading your meals…</div>';
       return;
     }
+    if (S.tab === "home") renderHome();
     if (S.tab === "plan") renderPlan();
     if (S.tab === "week") renderWeek();
     if (S.tab === "groceries") renderGroceries();
     if (S.tab === "history") renderHistory();
+  }
+
+  // Home: this week and next week at a glance.
+  function renderHome() {
+    var now = thisMonday();
+    var cards = [[now, "This week"], [addDays(now, 7), "Next week"]].map(function (pair) {
+      var wk = pair[0], label = pair[1];
+      var entries = weekEntries(wk);
+      var tacoPending = !entries.some(isTaco) && wk > S.weekOf && S.week.tacoNight !== "off";
+      var count = Math.min(TOTAL, entries.length + (tacoPending ? 1 : 0));
+      var cooked = entries.filter(function (e) { return e.status === "Cooked"; }).length;
+      var dots = '<div class="progress" style="margin:0 0 0.4rem"><div class="dots">';
+      for (var i = 0; i < TOTAL; i++) dots += '<span class="dot' + (i < count ? " on" : "") + '"></span>';
+      dots += '</div><span class="small muted">' + (count === 0 ? "Nothing planned yet"
+        : count + " of " + TOTAL + " planned" + (cooked ? " · " + cooked + " cooked" : "")) + "</span></div>";
+      var list = entries.map(function (e) {
+        var done = e.status === "Cooked";
+        return '<li class="' + (done ? "done" : "") + '"><span class="mark">' + (done ? "✓" : "·") + "</span><span>" + esc(e.name) +
+          (e.side ? ' <span class="small muted">with ' + esc(e.side.split(" — ")[0]) + "</span>" : "") + "</span></li>";
+      }).join("") + (tacoPending ? '<li><span class="mark">·</span><span>Taco night <span class="small muted">(added when you plan)</span></span></li>' : "");
+      var full = count >= TOTAL;
+      var planBtn = '<button class="btn' + (full ? " ghost" : "") + '" data-home-go="' + wk + '|plan">' + (full ? "Change" : count ? "Keep planning" : "Plan " + lc(label)) + "</button>";
+      var viewBtn = entries.length ? '<button class="btn' + (full ? "" : " ghost") + '" data-home-go="' + wk + '|week">See dinners</button>' : "";
+      return '<div class="card home-week' + (wk === now ? " current" : "") + '">' +
+        '<div class="when">' + label + "</div>" +
+        "<h2>" + esc(fmtShort(wk)) + " – " + esc(fmtShort(addDays(wk, 6))) + "</h2>" +
+        dots + (list ? "<ul>" + list + "</ul>" : "") +
+        '<div class="actions">' + (full ? viewBtn + planBtn : planBtn + viewBtn) + "</div>" +
+        (entries.length ? '<div style="margin-top:0.6rem"><button class="link-btn" data-home-go="' + wk + '|groceries">Grocery list →</button></div>' : "") +
+        "</div>";
+    });
+    $("tab-home").innerHTML = cards.join("");
+  }
+  function goWeek(wk, tab) {
+    S.tab = tab;
+    if (wk !== S.weekOf) switchWeek(Math.round((parseIso(wk) - parseIso(S.weekOf)) / 86400000));
+    else render();
+    window.scrollTo(0, 0);
   }
 
   function chipList(items, cls, removeAttr) {
@@ -1435,7 +1491,7 @@
       "</details></div>" +
       (q.need > 0
         ? '<button class="btn block" data-act="start-deck">' + (picked ? "Keep picking — " + q.need + " to go" : "Suggest dinners") + "</button>"
-        : '<p class="small muted" style="text-align:center">Want to swap one? Remove it on the This week tab, then come back here.</p>');
+        : '<p class="small muted" style="text-align:center">Want to swap one? Remove it on the Week tab, then come back here.</p>');
   }
 
   function summaryText() {
@@ -2073,6 +2129,7 @@
       act("favoriteIdea", { ideaId: a("data-unheart-idea"), value: false }).then(render).catch(function () { loadWeek(); });
       return;
     }
+    if (a("data-home-go")) { var hg = a("data-home-go").split("|"); goWeek(hg[0], hg[1]); return; }
     if (a("data-taco-kind")) { setTacoKind(a("data-taco-kind")); return; }
     if (a("data-taco-remove")) {
       var tr = tacoEntry();
