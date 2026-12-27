@@ -165,8 +165,8 @@
   .suggestion {
     position: relative; z-index: 1; background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 1.1rem 1.15rem 1rem;
-    animation: dealIn 0.22s ease-out;
   }
+  .suggestion.deal { animation: dealIn 0.22s ease-out; }
   @keyframes dealIn { from { transform: translateY(12px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
   .suggestion .top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
   .suggestion h3 { margin: 0.1rem 0 0.35rem; font-size: 1.45rem; line-height: 1.2; }
@@ -581,6 +581,19 @@
     if (needStarch) return order(starch.concat(veg.filter(function (x) { return hasGroup(x.comp, "starch"); })));
     return [];
   }
+  // A side you typed in: use the built-in one if it matches ("mashed potatoes"),
+  // otherwise take your words as-is.
+  function makeSide(text) {
+    var t = lc(text);
+    var known = SIDES.filter(function (x) { return lc(x.name) === t; })[0] ||
+      SIDES.filter(function (x) { return t.indexOf(lc(x.name)) !== -1 || lc(x.name).indexOf(t) !== -1; })[0];
+    if (known) return { name: known.name, ingredients: known.ingredients.slice(), comp: known.comp.slice(), how: known.how };
+    var name = String(text).trim();
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    var starchy = /potato|rice|bread|roll|pasta|noodle|orzo|couscous|fries|tortilla|biscuit|quinoa|mac/.test(t);
+    return { name: name, ingredients: [name], comp: [starchy ? "starch" : "veg"], how: "" };
+  }
+
   function sideOptions(meal) {
     var list = [];
     if (meal.aiSide && !dislikedIn(meal.aiSide).length) list.push(meal.aiSide);
@@ -957,7 +970,7 @@
     var d = S.deck;
     if (!d) return;
     d.saved = rankSaved().filter(function (c) { return !d.shown[lc(c.name)]; });
-    d.fresh = d.fresh.map(function (c) { var n = aiCard(c.raw); n.sideIndex = c.sideIndex; return n; });
+    d.fresh = d.fresh.map(function (c) { var n = aiCard(c.raw); n.sideIndex = c.sideIndex; if (c.customSide !== undefined) n.customSide = c.customSide; return n; });
     d.fresh.sort(function (a, b) { return a.conflicts.length - b.conflicts.length; });
   }
 
@@ -1110,6 +1123,7 @@
   }
 
   function cardSide(c) {
+    if (c.customSide !== undefined) return c.customSide;
     var opts = sideOptions(c);
     return opts.length ? opts[(c.sideIndex || 0) % opts.length] : null;
   }
@@ -1348,6 +1362,7 @@
     return parts.join("<br>");
   }
 
+  var lastDealt = null;
   function renderDeck() {
     var d = S.deck;
     var q = quotas();
@@ -1385,7 +1400,9 @@
     var badge = c.source === "Saved"
       ? (c.favorite ? '<span class="badge fav">♥ Favorite</span>' : '<span class="badge saved">From your list</span>')
       : '<span class="badge new">✦ New idea</span>';
-    return '<div class="deck-wrap"><article class="suggestion" data-key="' + esc(c.key) + '">' +
+    var fresh = lastDealt !== c.key;
+    lastDealt = c.key;
+    return '<div class="deck-wrap"><article class="suggestion' + (fresh ? " deal" : "") + '" data-key="' + esc(c.key) + '">' +
       '<div class="top">' + badge + stamp(c.effort) + "</div>" +
       "<h3>" + esc(c.name) + "</h3>" +
       '<p class="why">' + esc(c.why) + "</p>" +
@@ -1399,9 +1416,10 @@
         var side = cardSide(c);
         var n = sideOptions(c).length;
         return side
-          ? '<div class="side-line"><span><b>With:</b> ' + esc(side.name) + '<span class="small muted"> · ' + esc(side.how) + "</span></span>" +
-            (n > 1 ? '<button class="link-btn" data-act="swap-side">Swap</button>' : "") + "</div>"
-          : "";
+          ? '<div class="side-line"><span><b>With:</b> ' + esc(side.name) + (side.how ? '<span class="small muted"> · ' + esc(side.how) + "</span>" : "") + "</span>" +
+            '<span class="row" style="gap:0.8rem">' + (n > 1 && c.customSide === undefined ? '<button class="link-btn" data-act="swap-side">Swap</button>' : "") +
+            '<button class="link-btn" data-side-sheet="card">Change</button></span></div>'
+          : '<div style="margin-top:0.5rem"><button class="link-btn" data-side-sheet="card">+ Add a side</button></div>';
       })() +
       '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + (c.raw && !cardSide(c) ? "" : balanceBadge(uniq((c.comp || []).concat((cardSide(c) || {}).comp || [])))) + '<span class="spacer"></span>' + stars(c) + '<span class="small">' + recipeLink(c) + "</span></div>" +
       '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
@@ -1463,8 +1481,9 @@
         (first.length ? '<div class="cook-first">⏰ Cook first — uses your ' + esc(first.join(", ").toLowerCase()) + "</div>" : "") +
         (e.side
           ? '<div class="side-line"><span><b>With:</b> ' + esc(e.side.split(" — ")[0]) + '<span class="small muted">' + (e.side.indexOf(" — ") !== -1 ? " · " + esc(e.side.split(" — ").slice(1).join(" — ")) : "") + "</span></span>" +
-            (e.status !== "Cooked" ? '<button class="link-btn" data-swap-side="' + esc(e.id) + '">Swap</button>' : "") + "</div>"
-          : (e.status !== "Cooked" ? '<div style="margin-top:0.5rem"><button class="link-btn" data-swap-side="' + esc(e.id) + '">+ Add a side</button></div>' : "")) +
+            (e.status !== "Cooked" ? '<span class="row" style="gap:0.8rem"><button class="link-btn" data-swap-side="' + esc(e.id) + '">Swap</button>' +
+              '<button class="link-btn" data-side-sheet="' + esc(e.id) + '">Change</button></span>' : "") + "</div>"
+          : (e.status !== "Cooked" ? '<div style="margin-top:0.5rem"><button class="link-btn" data-side-sheet="' + esc(e.id) + '">+ Add a side</button></div>' : "")) +
         (e.status === "Cooked"
           ? (e.leftoverIdea
               ? '<div class="leftover"><strong>Leftovers plan:</strong> ' + esc(e.leftoverIdea) + ' <button class="link-btn" data-leftovers="' + esc(e.id) + '">Change</button></div>'
@@ -1681,6 +1700,39 @@
     $("sheetBody").setAttribute("data-entry", entry.id);
   }
 
+  function sideSheet(target) {
+    var meal = target === "card" ? S.deck && S.deck.current : S.log.filter(function (x) { return x.id === target; })[0];
+    if (!meal) return;
+    var picks = builtInSides({ name: meal.name, comp: [], ingredients: meal.ingredients }).slice(0, 4)
+      .concat(SIDES.filter(function (x) { return hasGroup(x.comp, "starch") && !dislikedIn(x).length; }).slice(0, 5));
+    var seen = {};
+    picks = picks.filter(function (x) { if (seen[x.name]) return false; seen[x.name] = true; return true; });
+    openSheet("<h2>What should we have with " + esc(meal.name) + "?</h2>" +
+      '<p class="hint">Type anything — mashed potatoes, corn on the cob, Grandma\'s rolls — or tap one.</p>' +
+      '<form class="add-input" data-add="side"><input name="item" placeholder="e.g. mashed potatoes" autocomplete="off"><button class="btn small">Use it</button></form>' +
+      '<div class="chips" style="margin-top:0.8rem">' + picks.map(function (x) { return '<button class="chip" data-pick-side="' + esc(x.name) + '">' + esc(x.name) + "</button>"; }).join("") + "</div>" +
+      '<div class="row" style="margin-top:0.9rem"><button class="link-btn" data-pick-side="">No side</button><span class="spacer"></span><button class="btn small ghost" data-act="close-sheet">Cancel</button></div>');
+    $("sheetBody").setAttribute("data-side-target", target);
+    var inp = document.querySelector('form[data-add="side"] input');
+    if (inp) inp.focus();
+  }
+  function applySide(text) {
+    var target = $("sheetBody").getAttribute("data-side-target");
+    closeSheet();
+    var side = text ? makeSide(text) : null;
+    if (target === "card") {
+      if (S.deck && S.deck.current) S.deck.current.customSide = side;
+      render();
+      return;
+    }
+    var en = S.log.filter(function (x) { return x.id === target; })[0];
+    if (!en) return;
+    en.side = side ? sideText(side) : "";
+    en.sideIngredients = side ? side.ingredients.slice() : [];
+    render();
+    act("setSide", { entryId: en.id, side: en.side, sideIngredients: en.sideIngredients }).catch(function () { loadWeek(); });
+  }
+
   var leftoverReq = 0;
   function askLeftovers(entry, avoid) {
     var req = ++leftoverReq;
@@ -1783,6 +1835,7 @@
     if (kind === "leftover") { saveLeftover($("sheetBody").getAttribute("data-entry"), val); return; }
     if (kind === "direction") { steer(val); return; }
     if (kind === "yesbut") { yesBut(val); return; }
+    if (kind === "side") { applySide(val); return; }
     if (kind === "dislike") { closeSheet(); addDislike(val); return; }
     if (kind === "dislikes") { addDislike(val); return; }
     if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
@@ -1853,6 +1906,8 @@
       act("setSide", { entryId: sw.id, side: sw.side, sideIngredients: sw.sideIngredients }).catch(function () { loadWeek(); });
       return;
     }
+    if (a("data-side-sheet")) { sideSheet(a("data-side-sheet")); return; }
+    if (t.hasAttribute("data-pick-side")) { applySide(a("data-pick-side")); return; }
     if (a("data-steer")) { steer(a("data-steer")); return; }
     if (a("data-dislike-pick")) { closeSheet(); addDislike(a("data-dislike-pick")); return; }
     if (a("data-remove-meat")) { w.meats = meats().filter(function (h) { return h !== a("data-remove-meat"); }); saveWeekSoon(); render(); return; }
