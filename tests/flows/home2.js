@@ -18,7 +18,7 @@ const assert = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode =
   await page.waitForSelector(".home-week");
   const t = await page.textContent("#tab-home");
   assert(/Coming up/.test(t) && /Jan 4/.test(t) && /Jan 11/.test(t), "Jan 4 week shows (with its tacos) and the button moves to Jan 11");
-  assert((await page.textContent("header h1")) === "McKnight Kitchen", "new title, links home");
+  assert((await page.textContent("header h1")) === "What's for Dinner", "new title, links home");
   await page.screenshot({ path: "shot12-home.png", fullPage: true });
   console.log("page errors:", errors); if (errors.length) process.exitCode = 1;
   await browser.close();
