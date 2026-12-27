@@ -82,6 +82,18 @@
   .home-hello .date { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   .home-hello h1 { margin: 0.1rem 0 0; font-size: 2rem; }
   .try-link { display: block; width: 100%; text-align: center; padding: 0.4rem 0 1rem; color: var(--primary-dark); font-weight: 600; }
+  .step { padding: 1.3rem 1.2rem 1.4rem; }
+  .step h2 { font-size: 1.45rem; margin: 0.2rem 0 0.9rem; }
+  .step-dots { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; }
+  .step-dots button { width: 22px; height: 4px; padding: 0; background: var(--line); }
+  .step-dots button.done { background: var(--primary-light); }
+  .step-dots button.on { background: var(--primary); }
+  .step-links { display: flex; gap: 1.2rem; margin-top: 0.8rem; flex-wrap: wrap; }
+  .link-btn.muted { color: var(--muted); }
+  .step-nav { display: flex; gap: 0.6rem; }
+  .step-nav .btn { flex: 1; padding: 0.9rem 1rem; font-size: 1rem; }
+  .step-nav .btn.ghost { flex: 0 0 auto; }
+  .pantry { margin: 0.4rem 0 0.6rem; }
   .home-more { display: block; width: 100%; padding: 1rem; font-size: 1rem; border-style: dashed; }
   .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
   .week-switch button { width: 32px; height: 32px; border-radius: var(--radius-sm); font-size: 1.1rem; color: var(--primary-dark); }
@@ -397,7 +409,7 @@
   // =====================================================================
   var DEFAULT_MEATS = ["Chicken breast", "Chicken thighs", "Ground beef", "Steak", "Pork chops", "Pork tenderloin",
     "Sausage", "Ground turkey", "Bacon", "Ham", "Salmon", "Shrimp", "White fish", "Tofu"];
-  var VIBE_CHIPS = ["Soup weather 🍲", "Comfort food", "Light & fresh", "Quick & easy", "Try something new", "Grill night", "Budget week"];
+  var VIBE_CHIPS = ["Soup weather", "Comfort food", "Light & fresh", "Quick & easy", "Try something new", "Grill night", "Budget week"];
   var DEFAULT_STAPLES = ["Salt", "Pepper", "Olive oil", "Butter", "Garlic", "Flour", "Sugar", "Spices"];
   var TOTAL = 5;
   var STEER_AFTER = 12;
@@ -819,6 +831,7 @@
     weekOf: load("mp:weekOf", null) || defaultWeekOf(),
     tab: "home",
     planMode: "inputs",
+    planStep: 0,
     historyView: "cooked",
     weekView: "list",
     editMeats: false,
@@ -915,35 +928,29 @@
       return '<button class="chip' + (on ? " on" : "") + '" data-want="' + esc(m) + '">' + (on ? "✓ " : "") + esc(m) +
         (met ? " <small>→ " + esc(met.name) + "</small>" : "") + "</button>";
     }).join("");
-    return '<div class="card">' +
-      "<h2>Already know what you want?</h2>" +
-      '<p class="hint">Something with…  Tap a meat and one of the suggested dinners will use it.</p>' +
+    return '<p class="hint">Something with…</p>' +
       '<div class="chips" style="margin-bottom:0.3rem">' + wantChips + "</div>" +
       '<div class="section-label">Or a specific dinner</div>' +
-      '<p class="hint" style="margin-top:-0.2rem">It goes straight on the plan, and the suggestions fill in the rest.</p>' +
       (picks.length ? '<div class="chips" style="margin-bottom:0.5rem">' + picks.map(function (e) {
         return '<span class="chip on">' + esc(e.name) + ' <button class="x" data-remove-pick="' + esc(e.id) + '" aria-label="Remove ' + esc(e.name) + '">×</button></span>';
       }).join("") + "</div>" : "") +
-      '<form class="add-input" data-add="pick"><input name="item" placeholder="e.g. Salmon tortellini" autocomplete="off"><button class="btn small">Add</button></form>' +
-      "</div>";
+      '<form class="add-input" data-add="pick"><input name="item" placeholder="e.g. Salmon tortellini" autocomplete="off"><button class="btn small ghost">Add</button></form>';
   }
   function renderTacoCard() {
     var w = S.week, e = tacoEntry();
-    var head = '<div class="row"><h2>Taco night</h2><span class="spacer"></span>' +
-      '<button class="link-btn" data-taco="toggle">' + (w.tacoNight === "off" ? "Turn on" : "Every week ✓") + "</button></div>";
-    if (w.tacoNight === "off") return '<div class="card">' + head + '<p class="hint">Off. Turn it on to have tacos added to every week.</p></div>';
-    if (!e) return '<div class="card">' + head + '<p class="hint">No tacos this week.</p><button class="btn small ghost" data-taco="add">Add taco night this week</button></div>';
+    if (w.tacoNight === "off") {
+      return '<p class="hint">Taco night is off.</p><button class="btn small ghost" data-taco="toggle">Have tacos every week</button>';
+    }
+    if (!e) return '<p class="hint">No tacos this week.</p><button class="btn small ghost" data-taco="add">Add tacos back</button>';
     var kind = tacoKind(e);
     var kinds = TACO_KINDS.map(function (k) { return k[0]; });
     if (kind && !kinds.some(function (k) { return lc(k) === lc(kind); })) kinds.push(kind);
-    return '<div class="card">' + head +
-      '<p class="hint">One of your 5 dinners. What kind this week?</p>' +
-      '<div class="chips">' + kinds.map(function (k) {
+    return '<div class="chips">' + kinds.map(function (k) {
         var on = lc(k) === lc(kind);
         return '<button class="chip' + (on ? " on" : "") + '" data-taco-kind="' + esc(k) + '">' + (on ? "✓ " : "") + esc(k) + "</button>";
       }).join("") + "</div>" +
-      '<form class="add-input" data-add="tacoKind"><input name="item" placeholder="Another kind, e.g. carnitas" autocomplete="off"><button class="btn small ghost">Set</button></form>' +
-      "</div>";
+      '<form class="add-input" data-add="tacoKind"><input name="item" placeholder="Another kind" autocomplete="off"><button class="btn small ghost">Set</button></form>' +
+      '<div class="step-links"><button class="link-btn" data-taco="skip">Skip tacos this week</button><button class="link-btn muted" data-taco="toggle">Stop every week</button></div>';
   }
 
   function ideaById(id) { return S.ideas.filter(function (i) { return i.id === id; })[0]; }
@@ -994,6 +1001,7 @@
     S.error = null;
     S.deck = null;
     S.planMode = "inputs";
+    S.planStep = 0;
     render();
     return S.store.load(S.weekOf).then(function (data) {
       S.ideas = data.ideas || [];
@@ -1412,7 +1420,7 @@
       banner.innerHTML = "";
     }
     var nav = $("weekNav");
-    if (S.store && (S.tab === "plan" || S.tab === "week") && S.weekView !== "recipes") {
+    if (S.store && S.tab === "week" && S.weekView !== "recipes") {
       var now = thisMonday();
       var ahead = S.weekOf > now;
       var nextOf = addDays(S.weekOf, 7);
@@ -1555,12 +1563,9 @@
     var open = addDays(later.length ? later[later.length - 1] : now, 7);
     if (weekEntries(open).length || open === addDays(now, 7)) open = addDays(open, 7);
     cards.push('<button class="btn ghost home-more" data-home-go="' + open + '|plan">+ Plan the week of ' + esc(fmtShort(open)) + "</button>");
-    var hr = new Date().getHours();
-    var hello = '<div class="home-hello"><div class="date">' + esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })) + "</div>" +
-      "<h1>" + (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + "</h1></div>";
     var tryCount = S.ideas.filter(function (i) { return isToTry(i) && !i.timesMade && !i.neverSuggest; }).length;
     var tryLink = tryCount ? '<button class="try-link" data-act="see-to-try">' + tryCount + " idea" + (tryCount > 1 ? "s" : "") + " saved to try →</button>" : "";
-    $("tab-home").innerHTML = hello + renderTonight() + cards.join("") + tryLink;
+    $("tab-home").innerHTML = renderTonight() + cards.join("") + tryLink;
   }
   function goWeek(wk, tab) {
     S.tab = tab;
@@ -1609,61 +1614,76 @@
       return '<span class="chip use">' + esc(item) + forWhat(item) + ' <button class="x" data-remove-use="' + esc(item) + '" aria-label="Remove">×</button></span>';
     }).join("");
 
+    var steps = [
+      {
+        q: "What meat do we have?",
+        body:
+          '<div class="chips">' + proteinChips + (S.editMeats ? "" : haveCustom) + "</div>" +
+          (S.editMeats
+            ? '<form class="add-input" data-add="meats"><input name="item" placeholder="Add a meat" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+              '<div class="step-links"><button class="link-btn" data-act="edit-meats">Done</button><button class="link-btn" data-act="reset-meats">Reset list</button></div>'
+            : '<form class="add-input" data-add="have"><input name="item" placeholder="Something else…" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+              '<div class="step-links"><button class="link-btn" data-act="edit-meats">Edit this list</button></div>')
+      },
+      {
+        q: "Anything to use up?",
+        body:
+          '<p class="hint">Things that will go bad soon.</p>' +
+          (w.useUp.length ? '<div class="chips">' + useChips + "</div>" : "") +
+          (function () {
+            var pl = pantryLeft();
+            if (!pl.length) return "";
+            return '<div class="pantry"><div class="small muted">Still have any of these from last week?</div>' +
+              '<div class="chips" style="margin-top:0.4rem">' + pl.map(function (i) { return '<button class="chip" data-pantry-add="' + esc(i) + '">+ ' + esc(i) + "</button>"; }).join("") + "</div>" +
+              '<button class="link-btn" data-act="pantry-dismiss">None of these</button></div>';
+          })() +
+          '<form class="add-input" data-add="useUp"><input name="item" placeholder="e.g. spinach" autocomplete="off"><button class="btn small ghost">Add</button></form>'
+      },
+      { q: "Want anything specific?", body: renderPicksCard() },
+      {
+        q: "What sounds good this week?",
+        body:
+          '<div class="chips">' + VIBE_CHIPS.map(function (v) {
+            var on = lc(w.vibe).indexOf(lc(v)) !== -1;
+            return '<button class="chip' + (on ? " on" : "") + '" data-vibe="' + esc(v) + '">' + (on ? "✓ " : "") + esc(v) + "</button>";
+          }).join("") + "</div>" +
+          '<textarea id="vibe" style="margin-top:0.7rem" placeholder="Anything else? (optional)">' + esc(w.vibe) + "</textarea>"
+      },
+      { q: "Taco night?", body: renderTacoCard() + renderSettings() }
+    ];
+    var n = Math.max(0, Math.min(S.planStep || 0, steps.length - 1));
+    var st = steps[n];
+    var last = n === steps.length - 1;
+    var nextBtn = last
+      ? (q.need > 0
+          ? '<button class="btn" data-act="start-deck">' + (picked ? "Pick " + q.need + " more →" : "Show me dinners →") + "</button>"
+          : '<button class="btn" data-goto="week">See the week →</button>')
+      : '<button class="btn" data-step="' + (n + 1) + '">Next →</button>';
+    var stepDots = '<div class="step-dots">' + steps.map(function (x, i) {
+      return '<button class="' + (i === n ? "on" : i < n ? "done" : "") + '" data-step="' + i + '" aria-label="Step ' + (i + 1) + '"></button>';
+    }).join("") + "</div>";
     el.innerHTML =
       dots +
-      (q.need === 0
-        ? '<div class="banner">You\'ve got your ' + TOTAL + ' dinners for this week. <button class="link-btn" data-goto="week">See them →</button></div>'
-        : "") +
-      '<div class="card">' +
-        '<div class="row"><h2>What do we have?</h2><span class="spacer"></span><button class="link-btn" data-act="edit-meats">' + (S.editMeats ? "Done" : "Edit list") + "</button></div>" +
-        (S.editMeats
-          ? '<p class="hint">The meats you usually keep around. Remove ones you never buy, add ones you do.</p>' +
-            '<div class="chips">' + proteinChips + "</div>" +
-            '<form class="add-input" data-add="meats"><input name="item" placeholder="Add a meat, e.g. Chicken tenders" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
-            '<div style="margin-top:0.5rem"><button class="link-btn" data-act="reset-meats">Reset to the starter list</button></div>'
-          : '<p class="hint">Tap the meat you have at home this week.</p>' +
-            '<div class="chips">' + proteinChips + haveCustom + "</div>" +
-            '<form class="add-input" data-add="have"><input name="item" placeholder="Something else we have…" autocomplete="off"><button class="btn small ghost">Add</button></form>') +
-        '<div class="section-label">Use up this week</div>' +
-        '<p class="hint" style="margin-top:-0.2rem">Things that will go bad soon. Dinners that use them come first, and once one dinner uses an item, the rest won\'t count on it.</p>' +
-        '<div class="chips">' + (w.useUp.length ? useChips : '<span class="small muted">Nothing yet</span>') + "</div>" +
-        (function () {
-          var pl = pantryLeft();
-          if (!pl.length) return "";
-          return '<div class="pantry" style="margin-top:0.7rem"><div class="small"><b>Left from last week?</b> Tap anything you still have.</div>' +
-            '<div class="chips" style="margin-top:0.4rem">' + pl.map(function (i) { return '<button class="chip" data-pantry-add="' + esc(i) + '">+ ' + esc(i) + "</button>"; }).join("") + "</div>" +
-            '<button class="link-btn" data-act="pantry-dismiss">None of these</button></div>';
-        })() +
-        '<form class="add-input" data-add="useUp"><input name="item" placeholder="e.g. half a bag of spinach" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
-      "</div>" +
-      renderPicksCard() +
-      '<div class="card">' +
-        "<h2>Anything to consider this week?</h2>" +
-        '<p class="hint">The weather, your mood, a busy week — anything.</p>' +
-        '<textarea id="vibe" placeholder="' + esc(seasonalVibe()) + '">' + esc(w.vibe) + "</textarea>" +
-        '<div class="chips" style="margin-top:0.6rem">' +
-          VIBE_CHIPS.map(function (v) { return '<button class="chip" data-vibe="' + esc(v) + '">+ ' + esc(v) + "</button>"; }).join("") +
-        "</div>" +
-      "</div>" +
-      renderTacoCard() +
-      '<div class="card"><details class="settings"><summary>⚙︎ Settings: mix & staples</summary>' +
+      '<div class="card step">' + stepDots + "<h2>" + st.q + "</h2>" + st.body + "</div>" +
+      '<div class="step-nav">' + (n > 0 ? '<button class="btn ghost" data-step="' + (n - 1) + '">← Back</button>' : "") + nextBtn + "</div>";
+  }
+
+  function renderSettings() {
+    var w = S.week;
+    return '<details class="settings" style="margin-top:1.4rem"><summary>Settings</summary>' +
         '<div class="section-label">Each week</div>' +
         (S.ai
           ? '<div class="row"><span class="stepper"><button data-saved-step="-1">−</button><b>' + w.savedPerWeek + '</b><button data-saved-step="1">+</button></span>' +
             '<span class="small">from your saved meals, ' + (TOTAL - w.savedPerWeek) + " new ideas</span></div>"
-          : '<p class="small muted">All 5 suggestions come from your saved meals until Claude is connected (see README).</p>') +
+          : '<p class="small muted">All 5 suggestions come from your saved meals until Claude is connected.</p>') +
         '<div class="section-label">Foods we don\'t like</div>' +
-        '<p class="hint" style="margin-top:-0.2rem">Never suggested, even as a small ingredient.</p>' +
         '<div class="chips">' + (dislikes().length ? chipList(dislikes(), "use", "data-remove-dislike") : '<span class="small muted">Nothing yet</span>') + "</div>" +
         '<form class="add-input" data-add="dislikes"><input name="item" placeholder="e.g. Beans" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
         '<div class="section-label">Staples we always have</div>' +
-        '<p class="hint" style="margin-top:-0.2rem">These never go on the grocery list.</p>' +
+        '<p class="hint" style="margin-top:-0.2rem">Never go on the grocery list.</p>' +
         '<div class="chips">' + chipList(staples(), "", "data-remove-staple") + "</div>" +
         '<form class="add-input" data-add="staples"><input name="item" placeholder="Add a staple…" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
-      "</details></div>" +
-      (q.need > 0
-        ? '<button class="btn block" data-act="start-deck">' + (picked ? "Keep picking — " + q.need + " to go" : "Suggest dinners") + "</button>"
-        : '<p class="small muted" style="text-align:center">Want to swap one? Remove it on the Week tab, then come back here.</p>');
+      "</details>";
   }
 
   function summaryText() {
@@ -1681,7 +1701,7 @@
     var d = S.deck;
     var q = quotas();
     if (q.need === 0) {
-      return '<div class="card empty"><div class="big">🎉</div><b>Your ' + TOTAL + ' dinners are set.</b><p class="small">The grocery list is ready too.</p>' +
+      return '<div class="card empty"><b>Your ' + TOTAL + ' dinners are set.</b><p class="small">The grocery list is ready too.</p>' +
         '<div class="row" style="justify-content:center;gap:0.6rem;margin-top:0.6rem"><button class="btn" data-goto="week">See this week</button><button class="btn ghost" data-goto="groceries">Groceries</button></div></div>';
     }
     var outOfIdeas = !d.current && !d.aiLoading && !d.steer;
@@ -1707,14 +1727,14 @@
         return '<div class="deck-wrap empty"><div class="suggestion loading-card"><div class="spinner"></div><b>Looking up recipes that fit your week…</b>' +
           '<p class="small muted">This takes about 30 seconds.</p></div></div>';
       }
-      return '<div class="card empty"><div class="big">🤔</div><b>That\'s all the ideas for now.</b><p class="small">' +
+      return '<div class="card empty"><b>That\'s all the ideas for now.</b><p class="small">' +
         (S.ai ? "Ask for another batch, or change what you have or the vibe." : "Add more meals to your Notion database, or connect Claude for new ideas.") +
         "</p>" + (S.ai ? '<button class="btn" data-act="more-ai">Get more ideas</button>' : "") + "</div>" + status;
     }
 
     var badge = c.source === "Saved"
       ? (c.favorite ? '<span class="badge fav">♥ Favorite</span>' : '<span class="badge saved">From your list</span>')
-      : '<span class="badge new">✦ New idea</span>';
+      : '<span class="badge new">New idea</span>';
     var fresh = lastDealt !== c.key;
     lastDealt = c.key;
     return '<div class="deck-wrap"><article class="suggestion' + (fresh ? " deal" : "") + '" data-key="' + esc(c.key) + '">' +
@@ -1777,7 +1797,7 @@
         esc(prevLeft.map(function (e) { return e.name; }).join(", ")) + '). <button class="link-btn" data-act="carry-over">Move to this week</button></div>';
     }
     if (!entries.length) {
-      el.innerHTML = html + '<div class="card empty"><div class="big">🍽️</div><b>No dinners picked yet.</b><p class="small">Say yes to a few suggestions and they\'ll show up here.</p>' +
+      el.innerHTML = html + '<div class="card empty"><b>No dinners picked yet.</b><p class="small">Say yes to a few suggestions and they\'ll show up here.</p>' +
         '<button class="btn" data-goto="plan">Start planning</button></div>';
       return;
     }
@@ -1787,7 +1807,7 @@
       var idea = e.ideaId ? ideaById(e.ideaId) : null;
       var fav = Boolean(idea && idea.favorite);
       var first = e.status !== "Cooked" ? cookFirstFor(e) : [];
-      var ratingText = { Loved: "❤️ Loved it", Fine: "👍 It was fine", "Not again": "👎 Not again" }[e.rating] || "";
+      var ratingText = { Loved: "Loved it", Fine: "It was fine", "Not again": "Not again" }[e.rating] || "";
       return '<div class="card meal-item' + (e.status === "Cooked" ? " cooked" : "") + '">' +
         '<div class="title-row"><h3>' + esc(e.name) + "</h3>" +
         '<button class="heart' + (fav ? " on" : "") + '" data-heart="' + esc(e.id) + '" aria-label="Favorite">' + (fav ? "♥" : "♡") + "</button>" +
@@ -1926,7 +1946,7 @@
     var g = groceryItems();
     var checked = load("mp:grocery:" + S.weekOf, []);
     if (!weekEntries().length) {
-      el.innerHTML = '<div class="card empty"><div class="big">🛒</div><b>Nothing to buy yet.</b><p class="small">Pick your dinners and the list builds itself.</p><button class="btn" data-goto="plan">Start planning</button></div>';
+      el.innerHTML = '<div class="card empty"><b>Nothing to buy yet.</b><p class="small">Pick your dinners and the list builds itself.</p><button class="btn" data-goto="plan">Start planning</button></div>';
       return;
     }
     var groups = {};
@@ -1966,13 +1986,13 @@
       var cooked = S.log.filter(function (e) { return e.status === "Cooked"; })
         .sort(function (a, b) { return String(b.cookedOn || "").localeCompare(String(a.cookedOn || "")); });
       if (!cooked.length) {
-        el.innerHTML = seg + '<div class="card empty"><div class="big">📖</div><b>Nothing logged yet.</b><p class="small">Tap “Cooked it” on a dinner and it lands here.</p></div>';
+        el.innerHTML = seg + '<div class="card empty"><b>Nothing logged yet.</b><p class="small">Tap “Cooked it” on a dinner and it lands here.</p></div>';
         return;
       }
       el.innerHTML = seg + '<div class="card">' + cooked.map(function (e) {
         var idea = e.ideaId ? ideaById(e.ideaId) : null;
         var fav = Boolean(idea && idea.favorite);
-        var emoji = { Loved: "❤️", Fine: "👍", "Not again": "👎" }[e.rating] || "";
+        var emoji = { Loved: "Loved it", Fine: "Fine", "Not again": "Not again" }[e.rating] || "";
         return '<div class="h-item"><div class="main"><div class="name">' + esc(e.name) + "</div>" +
           '<div class="sub">' + esc(fmtShort(e.cookedOn)) + (emoji ? " · " + emoji : "") + (e.leftoverIdea ? " · leftovers: " + esc(e.leftoverIdea.split(" — ")[0]) : "") + "</div></div>" +
           '<button class="heart' + (fav ? " on" : "") + '" data-heart="' + esc(e.id) + '">' + (fav ? "♥" : "♡") + "</button>" +
@@ -1990,7 +2010,7 @@
         }).join("") + "</div>"
       : "");
     if (!favs.length) {
-      el.innerHTML = seg + '<div class="card empty"><div class="big">♡</div><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>" + tryHtml;
+      el.innerHTML = seg + '<div class="card empty"><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>" + tryHtml;
       return;
     }
     el.innerHTML = seg + '<div class="card">' + favs.map(function (i) {
@@ -2010,9 +2030,9 @@
   function askRating(entry) {
     openSheet('<h2>How was ' + esc(entry.name) + "?</h2>" +
       '<p class="hint">This goes in your history so the suggestions get better.</p><div class="choices">' +
-      '<button data-rate="Loved">❤️ Loved it<small>Saves it to your favorites' + (S.remote ? " in Notion" : "") + "</small></button>" +
-      '<button data-rate="Fine">👍 It was fine<small>Might come back around later</small></button>' +
-      '<button data-rate="Not again">👎 Not again<small>We won\'t suggest it again</small></button></div>' +
+      '<button data-rate="Loved">Loved it<small>Saves it to your favorites' + (S.remote ? " in Notion" : "") + "</small></button>" +
+      '<button data-rate="Fine">It was fine<small>Might come back around later</small></button>' +
+      '<button data-rate="Not again">Not again<small>We won\'t suggest it again</small></button></div>' +
       '<button class="btn block ghost" data-act="close-sheet">Cancel</button>');
     $("sheetBody").setAttribute("data-entry", entry.id);
   }
@@ -2253,7 +2273,13 @@
     if (a("data-remove-staple")) { w.staples = staples().filter(function (h) { return h !== a("data-remove-staple"); }); saveWeekSoon(); render(); return; }
     if (a("data-vibe")) {
       var v = a("data-vibe");
-      w.vibe = w.vibe ? w.vibe.replace(/\s*$/, "") + (/[.!]$/.test(w.vibe.trim()) ? " " : ". ") + v : v;
+      var at = lc(w.vibe).indexOf(lc(v));
+      if (at !== -1) {
+        // Tapping a chosen mood again takes it back out.
+        w.vibe = (w.vibe.slice(0, at) + w.vibe.slice(at + v.length)).replace(/^[\s.,]+|[\s,]+$/g, "").replace(/\.\s*\./g, ".").trim();
+      } else {
+        w.vibe = w.vibe ? w.vibe.replace(/\s*$/, "") + (/[.!]$/.test(w.vibe.trim()) ? " " : ". ") + v : v;
+      }
       saveWeekSoon(); render(); return;
     }
     if (a("data-saved-step")) {
@@ -2322,6 +2348,10 @@
       saveWeekSoon(); render(); return;
     }
     if (a("data-home-go")) { var hg = a("data-home-go").split("|"); goWeek(hg[0], hg[1]); return; }
+    if (t.hasAttribute("data-step")) {
+      if (saveTimer) saveWeekNow();
+      S.planStep = +a("data-step"); render(); window.scrollTo(0, 0); return;
+    }
     if (a("data-want")) {
       var wv = a("data-want");
       var cur = wants();
@@ -2347,6 +2377,13 @@
             S.log = S.log.filter(function (x) { return x.id !== off.id; });
             act("removeFromWeek", { entryId: off.id }).catch(function () { loadWeek(); });
           }
+        }
+      } else if (a("data-taco") === "skip") {
+        var sk = tacoEntry();
+        w.tacoNight = "skip";
+        if (sk) {
+          S.log = S.log.filter(function (x) { return x.id !== sk.id; });
+          act("removeFromWeek", { entryId: sk.id }).catch(function () { loadWeek(); });
         }
       } else if (a("data-taco") === "add") { w.tacoNight = "on"; tacoAdding[S.weekOf] = false; ensureTacos(); }
       saveWeekSoon(); render();
@@ -2377,7 +2414,7 @@
 
     switch (a("data-act")) {
       case "start-deck": startDeck(); break;
-      case "edit-inputs": S.planMode = "inputs"; render(); break;
+      case "edit-inputs": S.planMode = "inputs"; S.planStep = 0; render(); break;
       case "retry": S.loading = true; S.error = null; start(); break;
       case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
       case "close-sheet": leftoverReq++; closeSheet(); break;
