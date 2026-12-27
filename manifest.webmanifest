@@ -1,0 +1,14 @@
+{
+  "name": "Dinner Plan",
+  "short_name": "Dinners",
+  "description": "Pick five dinners a week by saying yes or no, with leftovers and a grocery list.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#2f6f4f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

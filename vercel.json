@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/suggest.js": { "maxDuration": 120 },
+    "api/state.js": { "maxDuration": 30 }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "meal-planner",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Static full-day meal planner with Notion sync and grocery list generation."
+  "description": "Pick five dinners a week by saying yes or no, with leftovers, a grocery list, and Notion sync."
 }

@@ -1,35 +1,56 @@
-# Meal Planner
+# Dinner Plan
 
-A single static `index.html` for planning breakfast, lunch, and dinner across the week, matching meals to what's in your fridge, and generating a grocery list. No build step, no framework.
+A small phone-friendly app for picking **5 dinners a week** by saying yes or no to suggestions, instead of coming up with ideas from scratch.
 
-## How it works without any setup
+1. **Plan** — tap the meat you have, add anything you need to use up, and note anything to consider ("soup weather", "comfort food", "busy week"). Then go through suggestions one card at a time: **Yes**, **Not this week**, or **Never**. Each card says why it was suggested, flags dinners that use up things that will spoil, links the recipe, and pairs the dinner with a *different* meal to make from the leftovers.
+2. **This week** — your 5 dinners, in any order. Dinners that use up perishables are flagged to cook first. Tap **Cooked it** and rate it: ❤️ Loved it (saved to favorites), 👍 Fine, or 👎 Not again (never suggested again). Dinners that didn't get made can be moved to the next week.
+3. **Groceries** — built from the week's dinners and their leftover meals, minus what you have and your staples. Copy it into Notes or a text.
+4. **History** — everything you've cooked, with ratings, and your favorites. Add any of them back to this week in one tap.
 
-Open `index.html` (or deploy the repo to Vercel with zero config). The app ships with 46 starter meals embedded directly in the page and stores your week plan, fridge state, and grocery checklist in `localStorage`. The header shows "⚪ Local only" — everything works, it just isn't synced anywhere else.
+You can add it to your phone's home screen (Share → Add to Home Screen) and it opens full screen like an app.
 
-## Optional: sync meals with Notion
+## Running it
 
-The app can read and write meals from a real Notion database (a "Meal Ideas" database with `Name`, `Meal`, `Key Ingredients`, `Food Groups`, and `Effort` properties) instead of the embedded list. To turn this on:
+It's a static site plus two small serverless functions — no build step. Deploy the repo to Vercel as-is.
 
-1. Go to [notion.so/my-integrations](https://www.notion.so/my-integrations) and create a new internal integration. Copy its secret token.
-2. Open your "Meal Ideas" database in Notion, click **···** → **Connections**, and add the integration you just created.
-3. In your Vercel project settings, add an environment variable `NOTION_TOKEN` with that secret.
-4. (Optional) If your database isn't the one this project defaults to, also set `NOTION_DATABASE_ID` to your database's ID.
-5. Redeploy. The header will show "🟢 Synced with Notion", and meals added through the "Add your own meal" form will be created as pages in Notion automatically.
+**With no setup**, it works on one device: your 30 saved dinners are built in, and everything is stored in that browser. Suggestions come only from your saved dinners.
 
-### Seeding the starter breakfast/lunch meals
+### Turn on Notion sync (shared between phones)
 
-The 16 starter breakfast/lunch meals are already embedded as local fallback data, but if you want them to exist as real pages in your Notion database too, run the included seed script once, locally, with your token:
+1. Create an internal integration at [notion.so/my-integrations](https://www.notion.so/my-integrations) and copy its secret.
+2. In Notion, open the **Meal Ideas** page (the page that contains your Meal Ideas database), click **···** → **Connections**, and add the integration. It has to be the page, not just the database, so the app can create two new databases next to it.
+3. In Vercel → Settings → Environment Variables, add `NOTION_TOKEN` with the secret, then redeploy.
 
-```
-NOTION_TOKEN=secret_xxx node scripts/seed-notion.mjs
-```
+The first time it runs, the app:
 
-It's idempotent — safe to re-run, it skips any meal name that already exists.
+- adds a few fields to **Meal Ideas**: Leftover Idea, Leftover Ingredients, Last Made, Times Made, Never Suggest. Your existing meals and fields are left as they are.
+- creates **Meal Log** (every dinner you planned or cooked, with ratings and leftover ideas, so it doubles as your history) and **Weekly Plans** (what you had on hand, what to use up, and the week's vibe) inside the Meal Ideas page.
 
-## Data model
+Hearting a dinner, or rating it "Loved it", adds it to Meal Ideas as a favorite. To let a "Never" meal back in, uncheck **Never Suggest** on it in Meal Ideas, or delete its "Never" row in Meal Log.
 
-Each meal has `name`, `key` (ingredients), `comp` (food groups present: `protein`, `starch`, `veg`, `fruit`, `dairy`), `effort` (`easy`/`medium`/`hard`), and `mealTypes` (`breakfast`/`lunch`/`dinner`). A meal is considered **balanced** if it has protein + starch + at least one of veg/fruit/dairy — this is shown as a badge everywhere meals appear, with a plain-language note on what's missing otherwise.
+### Turn on new ideas from Claude
 
-## Deploying
+Add `ANTHROPIC_API_KEY` in Vercel (from [console.anthropic.com](https://console.anthropic.com)) and redeploy. Claude then searches the web for real recipes that use what you have and fit the week, and writes a leftover meal for each. By default, each week is 2 of your saved meals plus 3 new ideas; change the mix under **Settings** on the Plan tab. Each batch of ideas costs a few cents (up to 5 web searches at $10 per 1,000, plus tokens).
 
-This is a static site with one serverless function (`api/meals.js`). Push to a Git repo and import it into Vercel — no build command or output directory needs to be configured.
+### Lock it with a passcode (recommended)
+
+Once Notion or Claude is connected, anyone who finds the URL could read your meals or use your API key. Add `APP_PASSCODE` in Vercel with any passcode you like; the app asks for it once on each phone.
+
+### All settings
+
+| Variable | Needed for |
+|---|---|
+| `NOTION_TOKEN` | Syncing meals, history and weekly plans through Notion |
+| `ANTHROPIC_API_KEY` | New recipe ideas from the web |
+| `APP_PASSCODE` | Locking the app (recommended once either of the above is set) |
+| `NOTION_DATABASE_ID` | Only if you use a different Meal Ideas database |
+| `MEAL_LOG_DATABASE_ID`, `WEEKLY_PLANS_DATABASE_ID` | Only if the integration can't reach the Meal Ideas page, so the app can't create these itself |
+| `ANTHROPIC_MODEL` | Optional; defaults to `claude-sonnet-5-6` |
+
+## Files
+
+- `index.html` — the whole app
+- `api/state.js` — reads and saves meals, the week, and history in Notion
+- `api/suggest.js` — asks Claude (with web search) for new dinner ideas
+- `api/_notion.js`, `api/_auth.js` — shared helpers
+- `manifest.webmanifest`, `icon*.png`, `icon.svg` — home-screen app icon

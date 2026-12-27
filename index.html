@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meal Planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dinners">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Dinner Plan</title>
 <style>
   :root {
     --bg: #faf6ef;
@@ -15,807 +23,1434 @@
     --primary-light: #e5f0ea;
     --accent: #d97a4d;
     --accent-light: #fdece1;
-    --balanced: #2f6f4f;
-    --balanced-bg: #e5f0ea;
     --warn: #a8541f;
     --warn-bg: #fbe9de;
+    --heart: #d0466a;
     --border: #e8e0d3;
     --shadow: 0 2px 10px rgba(43,38,32,0.07);
-    --radius: 12px;
-    --radius-sm: 8px;
+    --shadow-lg: 0 10px 30px rgba(43,38,32,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --tabbar-h: 64px;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
   body {
-    margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.4;
-    padding-bottom: 4rem;
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1rem);
   }
-  header {
-    padding: 1.75rem 1.25rem 1.25rem;
-    max-width: 1100px;
-    margin: 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
+  h1, h2, h3, .serif { font-family: Georgia, "Times New Roman", serif; letter-spacing: -0.01em; }
+  button { font-family: inherit; font-size: 0.95rem; cursor: pointer; border: none; background: none; color: inherit; }
+  input, textarea { font-family: inherit; font-size: 16px; color: var(--ink); }
+  a { color: var(--primary-dark); }
+
+  /* ---------- app bar ---------- */
+  .appbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(250,246,239,0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
   }
-  header h1 {
-    margin: 0;
-    font-size: 1.6rem;
-    letter-spacing: -0.02em;
-  }
-  header .tagline {
-    color: var(--muted);
-    font-size: 0.9rem;
-    margin-top: 0.15rem;
-  }
-  .sync-pill {
-    font-size: 0.78rem;
-    padding: 0.3rem 0.7rem;
-    border-radius: 999px;
-    background: var(--primary-light);
-    color: var(--primary-dark);
-    border: 1px solid var(--primary);
-    white-space: nowrap;
-  }
-  .sync-pill.offline {
-    background: #f1ede4;
-    color: var(--muted);
-    border-color: var(--border);
-  }
-  main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 0 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-  }
-  section.panel {
+  .appbar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .appbar h1 { margin: 0; font-size: 1.25rem; }
+  .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
+  .week-switch button { width: 32px; height: 32px; border-radius: 50%; font-size: 1.1rem; color: var(--primary-dark); }
+  .week-switch button:active { background: var(--primary-light); }
+  .week-label { min-width: 7.5rem; text-align: center; font-weight: 600; color: var(--ink); }
+  .sync-dot { font-size: 0.7rem; color: var(--muted); text-align: right; }
+  .sync-dot.on { color: var(--primary); }
+
+  main { max-width: 640px; margin: 0 auto; padding: 1rem; }
+  .tab-view[hidden] { display: none; }
+
+  /* ---------- generic ---------- */
+  .card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    padding: 1.25rem 1.25rem 1.5rem;
-  }
-  section.panel > h2 {
-    margin: 0 0 0.9rem;
-    font-size: 1.15rem;
-  }
-  section.panel > p.hint {
-    margin: -0.5rem 0 1rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  /* ---- Weekly grid ---- */
-  .week-grid {
-    display: grid;
-    grid-template-columns: 90px repeat(3, 1fr);
-    gap: 0.5rem;
-  }
-  .week-grid .col-head {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    padding: 0.3rem 0.4rem;
-    align-self: end;
-  }
-  .day-label {
-    font-weight: 600;
-    padding: 0.6rem 0.4rem;
-    display: flex;
-    align-items: center;
-  }
-  .meal-cell {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.5rem 0.55rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-  .meal-cell input {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.4rem 0.5rem;
-    font-size: 0.9rem;
-    width: 100%;
-    font-family: inherit;
-    background: var(--card);
-    color: var(--ink);
-  }
-  .meal-cell input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
-  .cell-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; min-height: 1.1rem; }
-
-  @media (max-width: 720px) {
-    .week-grid { grid-template-columns: 1fr; }
-    .week-grid .col-head { display: none; }
-    .day-block {
-      display: contents;
-    }
-    .day-label {
-      padding-top: 1rem;
-      border-top: 2px solid var(--border);
-    }
-    .week-grid > .day-label:first-of-type { border-top: none; padding-top: 0.6rem; }
-    .meal-cell::before {
-      content: attr(data-meal-label);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-  }
-
-  /* ---- badges / stamps ---- */
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .badge.balanced { background: var(--balanced-bg); color: var(--balanced); }
-  .badge.missing { background: var(--warn-bg); color: var(--warn); font-weight: 500; }
-  .badge.effort-easy { background: var(--accent-light); color: #8a4a26; border: 1px solid transparent; }
-  .badge.effort-medium { background: #fbe3c2; color: #8a5a10; }
-  .badge.effort-hard { background: #f4d3d3; color: #8a2b2b; }
-  .badge.effort { text-transform: capitalize; transform: rotate(-1.5deg); font-family: Georgia, serif; letter-spacing: 0.03em; }
-  .badge.mealtype { background: #eee7f6; color: #56408a; }
-
-  /* ---- fridge matcher ---- */
-  .tabs {
-    display: flex;
-    gap: 0.4rem;
+    padding: 1rem 1.1rem;
     margin-bottom: 1rem;
-    flex-wrap: wrap;
   }
-  .tab {
-    border: 1px solid var(--border);
-    background: var(--card);
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    color: var(--ink);
+  .card h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+  .hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.75rem; }
+  .row { display: flex; gap: 0.5rem; align-items: center; }
+  .spacer { flex: 1; }
+  .btn {
+    border-radius: 999px; padding: 0.7rem 1.2rem; font-weight: 600;
+    background: var(--primary); color: #fff; border: 1px solid var(--primary);
   }
-  .tab.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-  .fridge-layout {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-  }
-  @media (max-width: 800px) {
-    .fridge-layout { grid-template-columns: 1fr; }
-  }
-  .fridge-checklist {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 0.6rem;
-    max-height: 340px;
-    overflow-y: auto;
-    padding-right: 0.25rem;
-  }
-  .fridge-checklist label {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.85rem;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    padding: 0.3rem 0.55rem;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .fridge-checklist label:has(input:checked) {
-    background: var(--primary-light);
-    border-color: var(--primary);
-    color: var(--primary-dark);
-  }
-  .add-custom-item { display: flex; gap: 0.4rem; margin-top: 0.75rem; }
-  .add-custom-item input { flex: 1; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); font-family: inherit; }
+  .btn:active { background: var(--primary-dark); }
+  .btn.block { width: 100%; display: block; }
+  .btn.ghost { background: var(--card); color: var(--primary-dark); }
+  .btn.small { padding: 0.4rem 0.85rem; font-size: 0.85rem; }
+  .btn:disabled { opacity: 0.5; }
+  .link-btn { color: var(--primary-dark); font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0; }
 
-  .meal-result {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.65rem 0.8rem;
-    margin-bottom: 0.6rem;
-    background: var(--bg);
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    border: 1px solid var(--border); background: var(--bg);
+    padding: 0.4rem 0.75rem; border-radius: 999px; font-size: 0.88rem;
   }
-  .meal-result .name-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+  .chip.on { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+  .chip.use { background: var(--accent-light); border-color: var(--accent); color: #7a3d1c; font-weight: 600; }
+  .chip .x { font-size: 1rem; line-height: 1; opacity: 0.6; margin-left: 0.1rem; }
+  .add-input { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+  .add-input input {
+    flex: 1; min-width: 0; padding: 0.55rem 0.8rem; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card);
   }
-  .meal-result .name { font-weight: 600; }
-  .meal-result .badges { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.3rem; }
-  .meal-result .ingredients { color: var(--muted); font-size: 0.8rem; margin-top: 0.25rem; }
-  .empty-note { color: var(--muted); font-size: 0.88rem; padding: 0.5rem 0; }
+  textarea {
+    width: 100%; min-height: 4.2rem; resize: vertical; padding: 0.65rem 0.8rem;
+    border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card);
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .section-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.9rem 0 0.45rem; font-weight: 600; }
 
-  /* ---- grocery list ---- */
-  .grocery-actions { display: flex; gap: 0.6rem; margin-bottom: 1rem; flex-wrap: wrap; }
-  button {
-    font-family: inherit;
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--primary);
-    background: var(--primary);
-    color: #fff;
-    padding: 0.5rem 1rem;
-    font-size: 0.88rem;
+  .badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+  .badge.fav { background: #fde4ea; color: var(--heart); }
+  .badge.saved { background: #eee7f6; color: #56408a; }
+  .badge.new { background: var(--accent-light); color: #8a4a26; }
+  .badge.balanced { background: var(--primary-light); color: var(--primary); }
+  .badge.missing { background: var(--warn-bg); color: var(--warn); font-weight: 500; }
+  .stamp {
+    display: inline-block; font-family: Georgia, serif; font-size: 0.72rem; letter-spacing: 0.05em;
+    text-transform: uppercase; padding: 0.12rem 0.5rem; border: 1.5px solid currentColor;
+    border-radius: 6px; transform: rotate(-2deg);
   }
-  button.secondary {
-    background: var(--card);
-    color: var(--primary-dark);
+  .stamp.easy { color: var(--primary); }
+  .stamp.medium { color: #a06d12; }
+  .stamp.hard { color: #a03a3a; }
+  .cook-first {
+    display: flex; gap: 0.4rem; align-items: flex-start; background: var(--accent-light); color: #7a3d1c;
+    border-radius: var(--radius-sm); padding: 0.45rem 0.65rem; font-size: 0.83rem; font-weight: 600; margin-top: 0.6rem;
   }
-  button:hover { opacity: 0.92; }
-  .grocery-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
-  .grocery-group h3 { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--primary-dark); }
-  .grocery-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-  .grocery-group li label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; cursor: pointer; }
-  .grocery-group li label:has(input:checked) { color: var(--muted); text-decoration: line-through; }
+  .leftover {
+    margin-top: 0.6rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm);
+    border: 1px dashed #c9bfae; font-size: 0.86rem; background: var(--bg);
+  }
+  .leftover strong { color: var(--primary-dark); }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.82rem; }
 
-  /* ---- add meal form ---- */
-  form.add-meal {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem 1.2rem;
+  /* ---------- deck ---------- */
+  .progress { display: flex; align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.9rem; }
+  .dots { display: flex; gap: 0.35rem; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--primary); }
+  .dot.on { background: var(--primary); }
+  .deck-wrap { position: relative; }
+  .deck-wrap::before, .deck-wrap::after {
+    content: ""; position: absolute; left: 10px; right: 10px; height: 100%; top: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); z-index: 0;
   }
-  form.add-meal .full { grid-column: 1 / -1; }
-  @media (max-width: 640px) { form.add-meal { grid-template-columns: 1fr; } }
-  form.add-meal label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
-  form.add-meal input[type=text] {
-    padding: 0.5rem 0.6rem;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    font-family: inherit;
-    font-size: 0.9rem;
+  .deck-wrap::after { left: 20px; right: 20px; top: 12px; z-index: -1; }
+  .deck-wrap.empty::before, .deck-wrap.empty::after { display: none; }
+  .suggestion {
+    position: relative; z-index: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 1.1rem 1.15rem 1rem;
+    animation: dealIn 0.22s ease-out;
   }
-  .check-group { display: flex; gap: 0.9rem; flex-wrap: wrap; }
-  .check-group label { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; color: var(--ink); cursor: pointer; }
-  select {
-    padding: 0.5rem 0.6rem;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    font-family: inherit;
+  @keyframes dealIn { from { transform: translateY(12px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  .suggestion .top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+  .suggestion h3 { margin: 0.1rem 0 0.35rem; font-size: 1.45rem; line-height: 1.2; }
+  .suggestion .why { margin: 0 0 0.4rem; font-size: 0.93rem; }
+  .uses { margin-top: 0.5rem; }
+  .decide { display: grid; grid-template-columns: auto 1fr 1.25fr; gap: 0.5rem; margin-top: 1rem; }
+  .decide button { border-radius: 999px; padding: 0.8rem 0.6rem; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
+  .decide .never { color: var(--muted); font-size: 0.8rem; padding: 0.8rem 0.85rem; }
+  .decide .yes { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .decide .yes:active { background: var(--primary-dark); }
+  .loading-card { text-align: center; padding: 2rem 1rem; }
+  .spinner {
+    width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--primary-light);
+    border-top-color: var(--primary); animation: spin 0.8s linear infinite; margin: 0 auto 0.75rem;
   }
-  .form-status { font-size: 0.82rem; color: var(--muted); grid-column: 1 / -1; min-height: 1.2rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .inputs-summary { display: flex; gap: 0.5rem; align-items: flex-start; justify-content: space-between; }
+  .inputs-summary .what { font-size: 0.86rem; color: var(--muted); }
+  .inputs-summary .what b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- week ---------- */
+  .meal-item { position: relative; }
+  .meal-item .title-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+  .meal-item h3 { margin: 0; font-size: 1.15rem; flex: 1; }
+  .meal-item .meta { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem; }
+  .meal-item.cooked { opacity: 0.72; }
+  .meal-item.cooked h3 { text-decoration: line-through; text-decoration-color: rgba(43,38,32,0.35); }
+  .heart { font-size: 1.35rem; line-height: 1; padding: 0.1rem 0.2rem; color: #c9bfae; }
+  .heart.on { color: var(--heart); }
+  .icon-btn { color: var(--muted); font-size: 1.1rem; padding: 0.1rem 0.3rem; }
+  .meal-actions { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.8rem; flex-wrap: wrap; }
+  .cooked-note { font-size: 0.85rem; color: var(--primary-dark); font-weight: 600; }
+  .banner {
+    background: #fff8e8; border: 1px solid #f0dca8; border-radius: var(--radius-sm);
+    padding: 0.75rem 0.9rem; font-size: 0.88rem; margin-bottom: 1rem;
+  }
+  .banner.error { background: var(--warn-bg); border-color: #f0c2a5; color: #6b2f10; }
+  .empty { text-align: center; padding: 1.5rem 1rem; color: var(--muted); }
+  .empty .big { font-size: 2rem; margin-bottom: 0.3rem; }
+
+  /* ---------- groceries ---------- */
+  .g-group h3 { margin: 0.4rem 0 0.35rem; font-size: 0.95rem; color: var(--primary-dark); }
+  .g-group ul { list-style: none; margin: 0 0 0.6rem; padding: 0; }
+  .g-group li label { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid #f1ebe0; cursor: pointer; }
+  .g-group li:last-child label { border-bottom: none; }
+  .g-group input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); margin-top: 0.05rem; flex-shrink: 0; }
+  .g-group .for { display: block; font-size: 0.75rem; color: var(--muted); }
+  .g-group label:has(input:checked) .name { text-decoration: line-through; color: var(--muted); }
+
+  /* ---------- history ---------- */
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; background: #efe8dc; border-radius: 999px; padding: 3px; margin-bottom: 1rem; }
+  .segmented button { border-radius: 999px; padding: 0.5rem; font-weight: 600; color: var(--muted); }
+  .segmented button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+  .h-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0; border-bottom: 1px solid #f1ebe0; }
+  .h-item:last-child { border-bottom: none; }
+  .h-item .main { flex: 1; min-width: 0; }
+  .h-item .name { font-weight: 600; }
+  .h-item .sub { font-size: 0.8rem; color: var(--muted); }
+
+  /* ---------- tab bar ---------- */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar-inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--tabbar-h); }
+  .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; font-size: 0.7rem; color: var(--muted); position: relative; }
+  .tabbar button svg { width: 24px; height: 24px; }
+  .tabbar button.on { color: var(--primary); font-weight: 600; }
+  .tab-count {
+    position: absolute; top: 8px; left: calc(50% + 6px); background: var(--accent); color: #fff;
+    font-size: 0.62rem; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tab-count[hidden] { display: none; }
+
+  /* ---------- sheet / toast ---------- */
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(43,38,32,0.35); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-backdrop[hidden] { display: none; }
+  .sheet {
+    background: var(--card); width: 100%; max-width: 640px; border-radius: 20px 20px 0 0;
+    padding: 1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)); animation: up 0.2s ease-out;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet h2 { margin: 0 0 0.3rem; font-size: 1.2rem; }
+  .sheet .choices { display: grid; gap: 0.55rem; margin: 1rem 0 0.6rem; }
+  .sheet .choices button { text-align: left; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.85rem 1rem; font-size: 1rem; background: var(--bg); }
+  .sheet .choices button small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.1rem; }
+  .sheet input[type=password], .sheet input[type=text] { width: 100%; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border); margin: 0.75rem 0; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 0.75rem);
+    background: var(--ink); color: #fff; padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.88rem;
+    box-shadow: var(--shadow-lg); max-width: calc(100% - 2rem);
+  }
+  .toast[hidden] { display: none; }
+  details.settings summary { cursor: pointer; font-weight: 600; color: var(--primary-dark); font-size: 0.9rem; list-style: none; }
+  details.settings summary::-webkit-details-marker { display: none; }
+  .stepper { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .stepper button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); font-size: 1.1rem; }
+  .stepper b { min-width: 1.2rem; text-align: center; }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Meal Planner</h1>
-    <div class="tagline">Breakfast, lunch &amp; dinner — balanced, planned, shoppable.</div>
+<header class="appbar">
+  <div class="appbar-inner">
+    <h1>Dinner Plan</h1>
+    <div class="week-switch">
+      <button type="button" id="prevWeek" aria-label="Previous week">‹</button>
+      <div>
+        <div class="week-label" id="weekLabel">…</div>
+        <div class="sync-dot" id="syncDot"></div>
+      </div>
+      <button type="button" id="nextWeek" aria-label="Next week">›</button>
+    </div>
   </div>
-  <div id="syncPill" class="sync-pill offline">Checking sync…</div>
 </header>
 
 <main>
-  <section class="panel">
-    <h2>This week</h2>
-    <p class="hint">Type a meal or pick from the list. Suggestions are filtered to that meal type.</p>
-    <div class="week-grid" id="weekGrid">
-      <div></div>
-      <div class="col-head">🍳 Breakfast</div>
-      <div class="col-head">🥪 Lunch</div>
-      <div class="col-head">🍽️ Dinner</div>
-    </div>
-    <datalist id="dl-breakfast"></datalist>
-    <datalist id="dl-lunch"></datalist>
-    <datalist id="dl-dinner"></datalist>
-  </section>
-
-  <section class="panel">
-    <h2>Fridge matcher</h2>
-    <p class="hint">Check off what you have. We'll show which meals you can make right now.</p>
-    <div class="tabs" id="fridgeTabs"></div>
-    <div class="fridge-layout">
-      <div>
-        <div class="fridge-checklist" id="fridgeChecklist"></div>
-        <div class="add-custom-item">
-          <input type="text" id="customItemInput" placeholder="Add another item you have…">
-          <button type="button" id="addCustomItemBtn" class="secondary">Add</button>
-        </div>
-      </div>
-      <div id="fridgeResults"></div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2>Grocery list</h2>
-    <p class="hint">Built from this week's plan, minus anything already checked off in the fridge above.</p>
-    <div class="grocery-actions">
-      <button type="button" id="refreshGroceryBtn">Regenerate from this week's plan</button>
-      <button type="button" id="copyGroceryBtn" class="secondary">Copy to clipboard</button>
-    </div>
-    <div id="groceryList"></div>
-  </section>
-
-  <section class="panel">
-    <h2>Add your own meal</h2>
-    <form class="add-meal" id="addMealForm">
-      <label class="field full">
-        Name
-        <input type="text" id="mealName" required placeholder="e.g. Sheet-pan sausage and veggies">
-      </label>
-      <label class="field full">
-        Key ingredients (comma separated)
-        <input type="text" id="mealKey" placeholder="e.g. Sausage, Potatoes, Peppers">
-      </label>
-      <div class="field">
-        Meal type
-        <div class="check-group" id="mealTypeChecks">
-          <label><input type="checkbox" value="breakfast"> Breakfast</label>
-          <label><input type="checkbox" value="lunch"> Lunch</label>
-          <label><input type="checkbox" value="dinner" checked> Dinner</label>
-        </div>
-      </div>
-      <div class="field">
-        Food groups present
-        <div class="check-group" id="compChecks">
-          <label><input type="checkbox" value="protein"> Protein</label>
-          <label><input type="checkbox" value="starch"> Starch</label>
-          <label><input type="checkbox" value="veg"> Veg</label>
-          <label><input type="checkbox" value="fruit"> Fruit</label>
-          <label><input type="checkbox" value="dairy"> Dairy</label>
-        </div>
-      </div>
-      <label class="field">
-        Effort
-        <select id="mealEffort">
-          <option value="easy">Easy</option>
-          <option value="medium" selected>Medium</option>
-          <option value="hard">Hard</option>
-        </select>
-      </label>
-      <div class="field" style="justify-content:flex-end;">
-        <button type="submit">Add meal</button>
-      </div>
-      <div class="form-status" id="formStatus"></div>
-    </form>
-  </section>
+  <div id="globalBanner"></div>
+  <section class="tab-view" id="tab-plan"></section>
+  <section class="tab-view" id="tab-week" hidden></section>
+  <section class="tab-view" id="tab-groceries" hidden></section>
+  <section class="tab-view" id="tab-history" hidden></section>
 </main>
+
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button type="button" data-tab="plan" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="13" height="16" rx="2.5"/><path d="M8 3h10.5A2.5 2.5 0 0 1 21 5.5V17"/><path d="M8.5 13l2 2 4-4.5"/></svg>
+      Plan
+    </button>
+    <button type="button" data-tab="week">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="3.5"/><path d="M12 2.5v1.5"/></svg>
+      This week
+      <span class="tab-count" id="weekCount" hidden></span>
+    </button>
+    <button type="button" data-tab="groceries">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11h10.8L21 7.5H6.3"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>
+      Groceries
+    </button>
+    <button type="button" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+      History
+    </button>
+  </div>
+</nav>
+
+<div class="sheet-backdrop" id="sheet" hidden><div class="sheet" id="sheetBody"></div></div>
+<div class="toast" id="toast" hidden></div>
 
 <script>
 (function () {
   "use strict";
 
-  var DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-  var MEAL_SLOTS = ["breakfast","lunch","dinner"];
+  // =====================================================================
+  // Data
+  // =====================================================================
+  var PROTEINS = ["Chicken breast", "Chicken thighs", "Ground beef", "Steak", "Pork chops", "Pork tenderloin",
+    "Sausage", "Ground turkey", "Bacon", "Ham", "Salmon", "Shrimp", "White fish", "Tofu"];
+  var VIBE_CHIPS = ["Soup weather 🍲", "Comfort food", "Light & fresh", "Quick & easy", "Try something new", "Grill night", "Budget week"];
+  var DEFAULT_STAPLES = ["Salt", "Pepper", "Olive oil", "Butter", "Garlic", "Flour", "Sugar", "Spices"];
+  var TOTAL = 5;
 
-  var DEFAULT_MEALS = [
-    {name:"Baked ziti", key:["Pasta","Ground beef","Marinara sauce","Mozzarella cheese"], comp:["starch","protein","dairy"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Breakfast sandwiches", key:["Eggs","Sausage","English muffin","Cheese"], comp:["protein","starch","dairy"], effort:"easy", mealTypes:["dinner","breakfast"]},
-    {name:"Ham and cheese sliders", key:["Ham","Cheese","Slider buns"], comp:["protein","dairy","starch"], effort:"easy", mealTypes:["dinner","lunch"]},
-    {name:"Chicken and broccoli cheese casserole", key:["Chicken breast","Broccoli","Cheese","Rice"], comp:["protein","veg","dairy","starch"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Protein Balls", key:["Oats","Peanut butter","Honey","Protein powder"], comp:["starch","protein"], effort:"easy", mealTypes:["breakfast"]},
-    {name:"Beef stew", key:["Beef chunks","Potatoes","Carrots","Beef broth"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
-    {name:"Shrimp scampi over pasta", key:["Shrimp","Pasta","Garlic","Butter"], comp:["protein","starch"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Philly cheesesteak sandwiches", key:["Steak","Hoagie roll","Cheese","Peppers","Onions"], comp:["protein","starch","dairy","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
-    {name:"Stir Fry", key:["Chicken","Mixed vegetables","Soy sauce","Rice"], comp:["protein","veg","starch"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Beef and broccoli", key:["Beef","Broccoli","Soy sauce","Rice"], comp:["protein","veg","starch"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Pork chops - air fryer", key:["Pork chops","Seasoning"], comp:["protein"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Tacos", key:["Ground beef","Taco shells","Cheese","Lettuce","Tomato"], comp:["protein","starch","dairy","veg"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Chicken wings", key:["Chicken wings","Hot sauce","Butter"], comp:["protein"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Salmon and veggies", key:["Salmon","Broccoli","Olive oil"], comp:["protein","veg"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Pork chops with white gravy", key:["Pork chops","Flour","Milk"], comp:["protein","dairy"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Chicken and Rice", key:["Chicken breast","Rice"], comp:["protein","starch"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Ribs", key:["Pork ribs","BBQ sauce"], comp:["protein"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Chicken noodle soup", key:["Chicken","Egg noodles","Carrots","Celery","Chicken broth"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
-    {name:"Stuffed bell peppers", key:["Bell peppers","Ground beef","Rice","Cheese"], comp:["veg","protein","starch","dairy"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Crab cake tortellini", key:["Crab cakes","Cheese tortellini","Cream sauce"], comp:["protein","starch","dairy"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Grams mushroom chicken", key:["Chicken breast","Mushrooms","Cream of mushroom soup","Rice"], comp:["protein","veg","starch"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Chicken Pot Pie", key:["Chicken","Mixed vegetables","Pie crust","Cream sauce"], comp:["protein","veg","starch"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Steak and Potatoes", key:["Steak","Potatoes","Butter"], comp:["protein","starch"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Beef country ribs and potatoes", key:["Beef country ribs","Potatoes","Onions"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner"]},
-    {name:"Potstickers", key:["Potstickers","Soy sauce","Sesame oil"], comp:["protein","starch"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Steak salad", key:["Steak","Lettuce","Tomato","Cheese"], comp:["protein","veg","dairy"], effort:"easy", mealTypes:["dinner","lunch"]},
-    {name:"Grilled chicken sandwich", key:["Chicken breast","Bun","Lettuce","Tomato"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["dinner","lunch"]},
-    {name:"Taco salad", key:["Ground beef","Lettuce","Cheese","Tortilla chips","Tomato"], comp:["protein","veg","dairy","starch"], effort:"easy", mealTypes:["dinner","lunch"]},
-    {name:"Flounder", key:["Flounder","Lemon","Butter"], comp:["protein"], effort:"easy", mealTypes:["dinner"]},
-    {name:"Sausage soup", key:["Sausage","Potatoes","Kale","Chicken broth"], comp:["protein","starch","veg"], effort:"medium", mealTypes:["dinner","lunch"]},
-    {name:"Eggs and toast", key:["Eggs","Bread","Butter"], comp:["protein","starch"], effort:"easy", mealTypes:["breakfast"]},
-    {name:"Overnight oats", key:["Oats","Milk","Peanut butter","Berries"], comp:["starch","dairy","protein","fruit"], effort:"easy", mealTypes:["breakfast"]},
-    {name:"Greek yogurt with granola", key:["Greek yogurt","Granola","Honey","Berries"], comp:["dairy","protein","starch","fruit"], effort:"easy", mealTypes:["breakfast"]},
-    {name:"Breakfast burrito", key:["Eggs","Sausage","Cheese","Tortilla"], comp:["protein","dairy","starch"], effort:"medium", mealTypes:["breakfast"]},
-    {name:"Smoothie", key:["Protein powder","Banana","Spinach","Milk"], comp:["protein","fruit","veg","dairy"], effort:"easy", mealTypes:["breakfast"]},
-    {name:"Avocado toast with egg", key:["Avocado","Bread","Eggs"], comp:["veg","starch","protein"], effort:"easy", mealTypes:["breakfast"]},
-    {name:"Turkey and cheese roll-ups", key:["Turkey","Cheese"], comp:["protein","dairy"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Tuna salad on toast", key:["Tuna","Mayo","Bread","Celery"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Egg salad sandwich", key:["Eggs","Mayo","Bread","Lettuce"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Chicken salad on croissant", key:["Chicken","Mayo","Croissant","Grapes"], comp:["protein","starch","fruit"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Quesadilla", key:["Tortilla","Cheese","Chicken"], comp:["starch","dairy","protein"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Grilled cheese and tomato soup", key:["Bread","Cheese","Tomato"], comp:["starch","dairy","veg"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Deli sandwich", key:["Deli meat","Cheese","Bread","Lettuce","Tomato"], comp:["protein","dairy","starch","veg"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Leftovers bowl", key:["Leftover protein","Rice","Vegetables"], comp:["protein","starch","veg"], effort:"easy", mealTypes:["lunch","dinner"]},
-    {name:"Charcuterie plate", key:["Cured meats","Cheese","Crackers","Grapes"], comp:["protein","dairy","starch","fruit"], effort:"easy", mealTypes:["lunch"]},
-    {name:"Loaded baked potato", key:["Potato","Cheese","Bacon","Sour cream","Broccoli"], comp:["starch","dairy","protein","veg"], effort:"medium", mealTypes:["lunch"]}
+  // Your 30 dinners, used when Notion isn't connected (and as leftover ideas for them when it is).
+  var DEFAULT_IDEAS = [
+    ["Baked ziti", ["Pasta","Ground beef","Marinara sauce","Mozzarella cheese"], ["starch","protein","dairy"], "medium", ["Beef"], "Baked ziti frittata", ["Eggs"]],
+    ["Breakfast sandwiches", ["Eggs","Sausage","English muffin","Cheese"], ["protein","starch","dairy"], "easy", ["Fast food"], "Sausage & egg breakfast burritos", ["Tortillas"]],
+    ["Ham and cheese sliders", ["Ham","Cheese","Slider buns"], ["protein","dairy","starch"], "easy", ["Fast food"], "Ham & cheese omelets", ["Eggs"]],
+    ["Chicken and broccoli cheese casserole", ["Chicken breast","Broccoli","Cheese","Rice"], ["protein","veg","dairy","starch"], "medium", ["Chicken"], "Cheesy chicken & broccoli stuffed potatoes", ["Potatoes"]],
+    ["Beef stew", ["Beef chunks","Potatoes","Carrots","Beef broth"], ["protein","starch","veg"], "medium", ["Beef","Soup"], "Beef stew pot pie with a biscuit top", ["Biscuits"]],
+    ["Shrimp scampi over pasta", ["Shrimp","Pasta","Garlic","Butter"], ["protein","starch"], "medium", ["Fish"], "Shrimp scampi fried rice", ["Rice","Frozen peas"]],
+    ["Philly cheesesteak sandwiches", ["Steak","Hoagie roll","Cheese","Peppers","Onions"], ["protein","starch","dairy","veg"], "medium", ["Beef"], "Cheesesteak quesadillas", ["Tortillas"]],
+    ["Stir Fry", ["Chicken","Mixed vegetables","Soy sauce","Rice"], ["protein","veg","starch"], "easy", ["Chicken"], "Stir fry lettuce wraps", ["Butter lettuce"]],
+    ["Beef and broccoli", ["Beef","Broccoli","Soy sauce","Rice"], ["protein","veg","starch"], "medium", ["Beef"], "Beef & broccoli fried rice", ["Eggs"]],
+    ["Pork chops - air fryer", ["Pork chops","Seasoning"], ["protein"], "easy", ["Pork"], "Pork fried rice", ["Rice","Eggs","Frozen peas"]],
+    ["Tacos", ["Ground beef","Taco shells","Cheese","Lettuce","Tomato"], ["protein","starch","dairy","veg"], "easy", ["Beef"], "Taco rice bowls", ["Rice","Black beans"]],
+    ["Chicken wings", ["Chicken wings","Hot sauce","Butter"], ["protein"], "easy", ["Chicken"], "Buffalo chicken wraps", ["Tortillas","Ranch"]],
+    ["Salmon and veggies", ["Salmon","Broccoli","Olive oil"], ["protein","veg"], "easy", ["Fish"], "Salmon rice bowls", ["Rice","Cucumber"]],
+    ["Pork chops with white gravy", ["Pork chops","Flour","Milk"], ["protein","dairy"], "medium", ["Pork"], "Open-faced pork sandwiches with gravy", ["Bread"]],
+    ["Chicken and Rice", ["Chicken breast","Rice"], ["protein","starch"], "easy", ["Chicken"], "Chicken burrito bowls", ["Black beans","Salsa"], true],
+    ["Ribs", ["Pork ribs","BBQ sauce"], ["protein"], "medium", ["Pork"], "Pulled rib sandwiches with slaw", ["Buns","Coleslaw mix"]],
+    ["Chicken noodle soup", ["Chicken","Egg noodles","Carrots","Celery","Chicken broth"], ["protein","starch","veg"], "medium", ["Chicken","Soup"], "Soup with grilled cheese for lunch", ["Bread","Cheese"]],
+    ["Stuffed bell peppers", ["Bell peppers","Ground beef","Rice","Cheese"], ["veg","protein","starch","dairy"], "medium", ["Beef"], "Stuffed pepper soup", ["Beef broth","Diced tomatoes"]],
+    ["Crab cake tortellini", ["Crab cakes","Cheese tortellini","Cream sauce"], ["protein","starch","dairy"], "medium", ["Fish"], "Tortellini pasta salad", ["Cherry tomatoes","Italian dressing"]],
+    ["Grams mushroom chicken", ["Chicken breast","Mushrooms","Cream of mushroom soup","Rice"], ["protein","veg","starch"], "easy", ["Chicken"], "Creamy mushroom chicken over egg noodles", ["Egg noodles"]],
+    ["Chicken Pot Pie", ["Chicken","Mixed vegetables","Pie crust","Cream sauce"], ["protein","veg","starch"], "medium", ["Chicken"], "Pot pie filling over biscuits", ["Biscuits"]],
+    ["Steak and Potatoes", ["Steak","Potatoes","Butter"], ["protein","starch"], "medium", ["Beef"], "Steak & potato hash with eggs", ["Eggs"]],
+    ["Beef country ribs and potatoes", ["Beef country ribs","Potatoes","Onions"], ["protein","starch","veg"], "medium", ["Beef"], "Shredded beef tacos", ["Tortillas","Salsa"]],
+    ["Potstickers", ["Potstickers","Soy sauce","Sesame oil"], ["protein","starch"], "easy", ["Fast food"], "Potsticker soup", ["Chicken broth","Bok choy"], true],
+    ["Steak salad", ["Steak","Lettuce","Tomato","Cheese"], ["protein","veg","dairy"], "easy", ["Beef"], "Steak fajita wraps", ["Tortillas","Peppers"]],
+    ["Grilled chicken sandwich", ["Chicken breast","Bun","Lettuce","Tomato"], ["protein","starch","veg"], "easy", ["Chicken"], "Chicken Caesar salad", ["Romaine","Caesar dressing"]],
+    ["Taco salad", ["Ground beef","Lettuce","Cheese","Tortilla chips","Tomato"], ["protein","veg","dairy","starch"], "easy", ["Beef"], "Taco-stuffed sweet potatoes", ["Sweet potatoes"]],
+    ["Flounder", ["Flounder","Lemon","Butter"], ["protein"], "easy", ["Fish"], "Fish tacos", ["Tortillas","Cabbage"]],
+    ["Sausage soup", ["Sausage","Potatoes","Kale","Chicken broth"], ["protein","starch","veg"], "medium", ["Pork","Soup"], "Soup with crusty bread for lunch", ["Crusty bread"]]
+  ].map(function (r, i) {
+    return {
+      id: "local-idea-" + i, name: r[0], ingredients: r[1], comp: r[2], effort: r[3], tags: r[4],
+      leftoverIdea: r[5], leftoverIngredients: r[6], favorite: Boolean(r[7]), mealTypes: ["dinner"],
+      neverSuggest: false, lastMade: null, timesMade: 0, recipe: null
+    };
+  });
+  var FALLBACK_LEFTOVERS = {};
+  DEFAULT_IDEAS.forEach(function (m) {
+    FALLBACK_LEFTOVERS[m.name.toLowerCase()] = { idea: m.leftoverIdea, extraIngredients: m.leftoverIngredients };
+  });
+
+  var VIBE_RULES = [
+    { words: ["soup", "stew", "cold", "chilly", "cozy", "freez", "snow"], match: ["soup", "stew", "chili", "chowder", "bisque"] },
+    { words: ["comfort", "cozy", "hearty"], match: ["casserole", "pot pie", "ziti", "gravy", "stew", "mac", "meatloaf", "potato", "lasagna", "mushroom"] },
+    { words: ["light", "summer", "fresh", "healthy", "hot "], match: ["salad", "salmon", "flounder", "fish", "grilled", "veggies", "stir fry", "shrimp"] },
+    { words: ["grill", "bbq", "cookout"], match: ["grill", "ribs", "steak", "wings", "bbq"] },
+    { words: ["quick", "easy", "busy", "fast", "tired"], effort: "easy" }
   ];
 
-  var CATEGORY_KEYWORDS = [
-    ["Protein", ["chicken","beef","pork","turkey","ham","bacon","sausage","shrimp","salmon","tuna","flounder","crab","egg","steak","ribs","deli meat","cured meats","leftover protein","protein powder","protein balls"]],
-    ["Dairy", ["cheese","milk","yogurt","butter","sour cream"]],
-    ["Produce", ["broccoli","carrot","celery","lettuce","tomato","onion","pepper","mushroom","kale","spinach","avocado","banana","berr","grape","lemon","garlic","potato","vegetables"]],
-    ["Pantry", ["rice","pasta","bread","tortilla","oats","flour","taco shell","hoagie roll","slider bun","bun","croissant","pie crust","noodle","granola","cracker","sauce","honey","peanut butter","seasoning","oil","broth","chips"]]
+  var GROCERY_CATEGORIES = [
+    ["Meat & seafood", ["chicken","beef","pork","turkey","ham","bacon","sausage","shrimp","salmon","tuna","fish","flounder","cod","tilapia","crab","steak","ribs","chorizo","deli meat","cured meats","meatball","lamb","tofu"]],
+    ["Produce", ["lettuce","romaine","spinach","kale","cabbage","broccoli","carrot","celery","onion","garlic","ginger","pepper","jalapeno","tomato","potato","zucchini","squash","mushroom","cucumber","avocado","lemon","lime","apple","banana","berr","grape","orange","cilantro","parsley","basil","herb","scallion","corn","peas","green bean","asparagus","bok choy","cauliflower","brussels","arugula","vegetables","salad","coleslaw","slaw"]],
+    ["Dairy & eggs", ["cheese","milk","yogurt","butter","cream","sour cream","egg","parmesan","mozzarella","cheddar","feta","half and half"]],
+    ["Bread & bakery", ["bread","bun","roll","tortilla","pita","naan","croissant","biscuit","english muffin","baguette","hoagie","taco shells"]],
+    ["Frozen", ["frozen","potstickers","ice cream"]],
+    ["Pantry", ["rice","pasta","noodle","tortellini","flour","broth","stock","chicken broth","beef broth","chicken stock","sauce","oil","vinegar","beans","black beans","canned","diced tomatoes","tomato paste","tomato soup","spice","seasoning","honey","sugar","oats","granola","cracker","chips","tortilla chips","salsa","dressing","ranch","peanut butter","soy","pie crust","cream of mushroom soup","lentil","quinoa","couscous","breadcrumb","panko","coconut milk","curry","chickpea","mayo","mustard","ketchup"]]
   ];
-  // Flattened and sorted longest-keyword-first, so compound phrases (e.g. "peanut butter")
-  // win over shorter generic substrings (e.g. "butter") regardless of category order above.
-  var CATEGORY_LOOKUP = CATEGORY_KEYWORDS.reduce(function (list, entry) {
-    var group = entry[0];
-    entry[1].forEach(function (word) { list.push([word, group]); });
-    return list;
-  }, []).sort(function (a, b) { return b[0].length - a[0].length; });
+  var CATEGORY_ORDER = ["Produce", "Meat & seafood", "Dairy & eggs", "Bread & bakery", "Pantry", "Frozen", "Other"];
+  var CATEGORY_LOOKUP = [];
+  GROCERY_CATEGORIES.forEach(function (c) { c[1].forEach(function (w) { CATEGORY_LOOKUP.push([w, c[0]]); }); });
+  CATEGORY_LOOKUP.sort(function (a, b) { return b[0].length - a[0].length; });
 
-  function categorize(name) {
-    var lower = name.toLowerCase();
-    for (var i = 0; i < CATEGORY_LOOKUP.length; i++) {
-      if (lower.indexOf(CATEGORY_LOOKUP[i][0]) !== -1) return CATEGORY_LOOKUP[i][1];
-    }
-    return "Other";
-  }
+  // Words that don't change what an ingredient is, so "chicken" matches "chicken breast"
+  // but "pepper" does not match "bell pepper" and "butter" does not match "peanut butter".
+  var QUALIFIERS = ("fresh frozen boneless skinless breast thigh ground lean baby large small medium raw cooked shredded " +
+    "grated sliced diced chopped minced whole extra virgin low sodium reduced fat organic block can canned jar bag bunch " +
+    "head of a some leftover dried plain unsalted salted light kosher sea black fillet filet").split(" ");
 
-  function isBalanced(comp) {
-    return comp.indexOf("protein") !== -1 && comp.indexOf("starch") !== -1 &&
-      (comp.indexOf("veg") !== -1 || comp.indexOf("fruit") !== -1 || comp.indexOf("dairy") !== -1);
-  }
-
-  function missingText(comp) {
-    var missing = [];
-    if (comp.indexOf("protein") === -1) missing.push("protein");
-    if (comp.indexOf("starch") === -1) missing.push("starch");
-    if (comp.indexOf("veg") === -1 && comp.indexOf("fruit") === -1 && comp.indexOf("dairy") === -1) missing.push("veg, fruit, or dairy");
-    if (!missing.length) return null;
-    return "No " + missing.join(" or ") + " in this one";
-  }
-
-  function balanceBadgeHtml(comp) {
-    if (isBalanced(comp)) return '<span class="badge balanced">✓ Balanced</span>';
-    var text = missingText(comp);
-    return text ? '<span class="badge missing">' + escapeHtml(text) + '</span>' : '';
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
+  // =====================================================================
+  // Small helpers
+  // =====================================================================
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function uid(prefix) { return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function load(key, fallback) { try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+  function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function lc(s) { return String(s || "").trim().toLowerCase(); }
+  function uniq(arr) {
+    var seen = {}, out = [];
+    (arr || []).forEach(function (x) { var k = lc(x); if (k && !seen[k]) { seen[k] = true; out.push(String(x).trim()); } });
+    return out;
+  }
 
-  // ---------- state ----------
-  var meals = DEFAULT_MEALS.slice();
-  var weekPlan = loadJSON("weekPlan", null) || makeEmptyWeekPlan();
-  var fridgeChecked = loadJSON("fridgeChecked", []);
-  var fridgeCustomItems = loadJSON("fridgeCustomItems", []);
-  var groceryChecked = loadJSON("groceryChecked", []);
-  var fridgeTab = "all";
+  function isoLocal(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function parseIso(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(iso, n) { var d = parseIso(iso); d.setDate(d.getDate() + n); return isoLocal(d); }
+  function defaultWeekOf() {
+    var d = new Date();
+    var dow = d.getDay();
+    d.setDate(d.getDate() - ((dow + 6) % 7));
+    if (dow === 0 || dow >= 5) d.setDate(d.getDate() + 7); // Fri–Sun: plan the coming week
+    return isoLocal(d);
+  }
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function fmtShort(iso) { if (!iso) return ""; var d = parseIso(iso.slice(0, 10)); return MONTHS[d.getMonth()] + " " + d.getDate(); }
+  function daysSince(iso) { if (!iso) return Infinity; return Math.round((parseIso(isoLocal(new Date())) - parseIso(iso.slice(0, 10))) / 86400000); }
 
-  function makeEmptyWeekPlan() {
-    var wp = {};
-    DAYS.forEach(function (d) {
-      wp[d] = { breakfast: "", lunch: "", dinner: "" };
+  function seasonalVibe() {
+    var m = new Date().getMonth();
+    if (m === 11 || m <= 1) return "It's cold out — a soup or two and some cozy comfort food.";
+    if (m <= 4) return "Spring — lighter meals with fresh veggies.";
+    if (m <= 7) return "Summer — light, fresh, and grill-friendly. Nothing too heavy.";
+    return "Fall — hearty and cozy, maybe a soup or chili.";
+  }
+
+  function singular(w) {
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + "y";
+    if (w.length > 4 && /(oes|ches|shes|xes)$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+  function tokens(s) {
+    return lc(s).replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean).map(singular);
+  }
+  function onlyQualifiers(words) { return words.every(function (w) { return QUALIFIERS.indexOf(w) !== -1; }); }
+  function sameThing(a, b) {
+    var ta = tokens(a), tb = tokens(b);
+    if (!ta.length || !tb.length) return false;
+    var aInB = ta.every(function (w) { return tb.indexOf(w) !== -1; });
+    var bInA = tb.every(function (w) { return ta.indexOf(w) !== -1; });
+    if (aInB && onlyQualifiers(tb.filter(function (w) { return ta.indexOf(w) === -1; }))) return true;
+    if (bInA && onlyQualifiers(ta.filter(function (w) { return tb.indexOf(w) === -1; }))) return true;
+    return false;
+  }
+  function hits(list, ingredients) {
+    return (list || []).filter(function (item) {
+      return (ingredients || []).some(function (ing) { return sameThing(item, ing); });
     });
-    return wp;
+  }
+  function categorize(name) {
+    var l = lc(name);
+    for (var i = 0; i < CATEGORY_LOOKUP.length; i++) if (l.indexOf(CATEGORY_LOOKUP[i][0]) !== -1) return CATEGORY_LOOKUP[i][1];
+    return "Other";
+  }
+  function isBalanced(comp) {
+    comp = comp || [];
+    return comp.indexOf("protein") !== -1 && comp.indexOf("starch") !== -1 &&
+      (comp.indexOf("veg") !== -1 || comp.indexOf("fruit") !== -1 || comp.indexOf("dairy") !== -1);
+  }
+  function balanceBadge(comp) {
+    if (!comp || !comp.length) return "";
+    if (isBalanced(comp)) return '<span class="badge balanced">✓ Balanced</span>';
+    var missing = [];
+    if (comp.indexOf("protein") === -1) missing.push("protein");
+    if (comp.indexOf("starch") === -1) missing.push("starch");
+    if (comp.indexOf("veg") === -1 && comp.indexOf("fruit") === -1 && comp.indexOf("dairy") === -1) missing.push("veg");
+    return '<span class="badge missing">No ' + esc(missing.join(" or ")) + " — add a side</span>";
+  }
+  function stamp(effort) { var e = lc(effort) || "medium"; return '<span class="stamp ' + esc(e) + '">' + esc(e) + "</span>"; }
+  function recipeLink(m) {
+    if (!m.recipe) return "";
+    var host = m.recipeSource;
+    if (!host) { try { host = new URL(m.recipe).hostname.replace(/^www\./, ""); } catch (e) { host = "recipe"; } }
+    return '<a href="' + esc(m.recipe) + '" target="_blank" rel="noopener">Recipe on ' + esc(host) + " ↗</a>";
   }
 
-  function loadJSON(key, fallback) {
-    try {
-      var raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (e) { return fallback; }
-  }
-  function saveJSON(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2800);
   }
 
-  function findMeal(name) {
-    if (!name) return null;
-    var target = name.trim().toLowerCase();
-    for (var i = 0; i < meals.length; i++) {
-      if (meals[i].name.toLowerCase() === target) return meals[i];
+  // =====================================================================
+  // Storage: Notion through /api/state, or this browser only
+  // =====================================================================
+  function PasscodeError() { this.passcode = true; }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { "Content-Type": "application/json" };
+    var code = load("mp:passcode", "");
+    if (code) headers["x-app-passcode"] = code;
+    return fetch(path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
+      .then(function (r) {
+        if (r.status === 401) throw new PasscodeError();
+        var type = r.headers.get("content-type") || "";
+        if (type.indexOf("application/json") === -1) {
+          var e = new Error("No app server here");
+          e.noServer = true;
+          throw e;
+        }
+        return r.json().then(function (data) {
+          if (!r.ok) throw new Error(data.error || "Request failed");
+          return data;
+        });
+      });
+  }
+
+  var Remote = {
+    load: function (weekOf) { return api("/api/state?weekOf=" + encodeURIComponent(weekOf)); },
+    act: function (action, body) {
+      var payload = Object.assign({ action: action }, body);
+      return api("/api/state", { method: "POST", body: payload });
     }
+  };
+
+  var Local = {
+    data: function () {
+      var d = load("mp:local", null);
+      if (!d) d = { ideas: DEFAULT_IDEAS, log: [], weeks: {} };
+      return d;
+    },
+    persist: function (d) { save("mp:local", d); },
+    load: function (weekOf) {
+      var d = this.data();
+      var week = d.weeks[weekOf];
+      if (!week) {
+        var keys = Object.keys(d.weeks).sort();
+        var prev = keys.length ? d.weeks[keys[keys.length - 1]] : null;
+        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, savedPerWeek: prev ? prev.savedPerWeek : 2 };
+      }
+      return Promise.resolve({ configured: false, ideas: d.ideas, log: d.log, week: week });
+    },
+    act: function (action, b) {
+      var d = this.data();
+      var find = function (list, id) { return list.filter(function (x) { return x.id === id; })[0]; };
+      var res = {};
+      var makeIdea = function (entry, cookedOn) {
+        var idea = {
+          id: uid("local-idea"), name: entry.name, ingredients: entry.ingredients || [], comp: entry.comp || [],
+          effort: entry.effort || "medium", tags: [], mealTypes: ["dinner"], favorite: true, neverSuggest: false,
+          lastMade: cookedOn || null, timesMade: cookedOn ? 1 : 0, leftoverIdea: entry.leftoverIdea || "",
+          leftoverIngredients: entry.leftoverIngredients || [], recipe: entry.recipe || null
+        };
+        d.ideas.push(idea);
+        return idea;
+      };
+      if (action === "saveWeek") {
+        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, savedPerWeek: b.savedPerWeek };
+        res.week = d.weeks[b.weekOf];
+      } else if (action === "addToWeek") {
+        var e = Object.assign({}, b.meal, { id: uid("local-entry"), weekOf: b.weekOf, status: "Planned", cookedOn: null, rating: null });
+        d.log.unshift(e);
+        res.entry = e;
+      } else if (action === "removeFromWeek") {
+        d.log = d.log.filter(function (x) { return x.id !== b.entryId; });
+        res.removedId = b.entryId;
+      } else if (action === "moveToWeek") {
+        var mv = find(d.log, b.entryId); mv.weekOf = b.weekOf; res.entry = mv;
+      } else if (action === "block") {
+        if (b.meal.ideaId) { var bi = find(d.ideas, b.meal.ideaId); bi.neverSuggest = true; res.idea = bi; }
+        else { var be = Object.assign({}, b.meal, { id: uid("local-entry"), weekOf: b.weekOf, status: "Never" }); d.log.unshift(be); res.entry = be; }
+      } else if (action === "cooked") {
+        var ce = find(d.log, b.entryId);
+        var wasCooked = ce.status === "Cooked";
+        ce.status = "Cooked"; ce.cookedOn = b.cookedOn; ce.rating = b.rating;
+        if (ce.ideaId) {
+          var ci = find(d.ideas, ce.ideaId);
+          if (ci) {
+            ci.lastMade = b.cookedOn;
+            if (!wasCooked) ci.timesMade = (ci.timesMade || 0) + 1;
+            if (b.rating === "Loved") ci.favorite = true;
+            if (b.rating === "Not again") ci.neverSuggest = true;
+            res.idea = ci;
+          }
+        } else if (b.rating === "Loved") {
+          res.idea = makeIdea(ce, b.cookedOn); ce.ideaId = res.idea.id;
+        }
+        res.entry = ce;
+      } else if (action === "favorite") {
+        var fe = find(d.log, b.entryId);
+        if (fe.ideaId) { var fi = find(d.ideas, fe.ideaId); if (fi) { fi.favorite = Boolean(b.value); res.idea = fi; } }
+        else if (b.value) { res.idea = makeIdea(fe, fe.status === "Cooked" ? fe.cookedOn : null); fe.ideaId = res.idea.id; }
+        res.entry = fe;
+      } else if (action === "favoriteIdea") {
+        var fav = find(d.ideas, b.ideaId); fav.favorite = Boolean(b.value); res.idea = fav;
+      }
+      this.persist(d);
+      return Promise.resolve(JSON.parse(JSON.stringify(res)));
+    }
+  };
+
+  // =====================================================================
+  // App state
+  // =====================================================================
+  var S = {
+    store: null,
+    remote: false,
+    ai: false,
+    ideas: [],
+    log: [],
+    week: null,
+    weekOf: load("mp:weekOf", null) || defaultWeekOf(),
+    tab: "plan",
+    planMode: "inputs",
+    historyView: "cooked",
+    deck: null,
+    loading: true,
+    error: null
+  };
+  if (S.weekOf < addDays(defaultWeekOf(), -28)) S.weekOf = defaultWeekOf();
+
+  function weekEntries(weekOf) {
+    var w = weekOf || S.weekOf;
+    return S.log.filter(function (e) { return e.weekOf === w && e.status !== "Never"; });
+  }
+  function ideaById(id) { return S.ideas.filter(function (i) { return i.id === id; })[0]; }
+  function staples() { return S.week && S.week.staples ? S.week.staples : DEFAULT_STAPLES; }
+  function skippedKey() { return "mp:skipped:" + S.weekOf; }
+
+  function applyResult(res) {
+    if (!res) return;
+    // Keep local edits made while a save was in flight; only take the record id.
+    if (res.week && S.week && res.week.weekOf === S.weekOf) S.week.id = res.week.id;
+    if (res.idea) {
+      var found = false;
+      S.ideas = S.ideas.map(function (i) { if (i.id === res.idea.id) { found = true; return res.idea; } return i; });
+      if (!found) S.ideas.push(res.idea);
+    }
+    if (res.entry) {
+      var hit = false;
+      S.log = S.log.map(function (e) { if (e.id === res.entry.id) { hit = true; return res.entry; } return e; });
+      if (!hit) S.log.unshift(res.entry);
+    }
+    if (res.removedId) S.log = S.log.filter(function (e) { return e.id !== res.removedId; });
+  }
+
+  function act(action, body) {
+    return S.store.act(action, body).then(function (res) {
+      applyResult(res);
+      return res;
+    }).catch(function (err) {
+      if (err && err.passcode) { askPasscode(); throw err; }
+      toast("Couldn't save: " + (err.message || "try again"));
+      throw err;
+    });
+  }
+
+  function loadWeek() {
+    S.loading = true;
+    S.error = null;
+    S.deck = null;
+    S.planMode = "inputs";
+    render();
+    return S.store.load(S.weekOf).then(function (data) {
+      S.ideas = data.ideas || [];
+      S.log = data.log || [];
+      S.week = data.week;
+      if (!S.week.staples) S.week.staples = DEFAULT_STAPLES.slice();
+      if (S.week.savedPerWeek == null) S.week.savedPerWeek = 2;
+      S.loading = false;
+      render();
+    }).catch(function (err) {
+      S.loading = false;
+      if (err && err.passcode) { askPasscode(); return; }
+      S.error = err.message || "Couldn't load your meals.";
+      render();
+    });
+  }
+
+  function start() {
+    Remote.load(S.weekOf).then(function (data) {
+      S.ai = Boolean(data.ai);
+      if (data.configured) {
+        S.store = Remote;
+        S.remote = true;
+        S.ideas = data.ideas; S.log = data.log; S.week = data.week;
+        if (!S.week.staples) S.week.staples = DEFAULT_STAPLES.slice();
+        S.loading = false;
+        render();
+      } else {
+        S.store = Local;
+        loadWeek();
+      }
+    }).catch(function (err) {
+      if (err && err.passcode) { S.store = Remote; S.remote = true; askPasscode(); return; }
+      if (err && (err.noServer || err instanceof TypeError)) {
+        S.store = Local;
+        loadWeek();
+        return;
+      }
+      S.store = Remote;
+      S.remote = true;
+      S.loading = false;
+      S.error = err.message || "Couldn't reach Notion.";
+      render();
+    });
+  }
+
+  var saveTimer = null;
+  function saveWeekNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    var w = S.week;
+    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, savedPerWeek: w.savedPerWeek })
+      .catch(function () {});
+  }
+  function saveWeekSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveWeekNow, 700);
+  }
+
+  // =====================================================================
+  // Suggestions deck
+  // =====================================================================
+  function blockedNames() {
+    var names = {};
+    S.ideas.forEach(function (i) { if (i.neverSuggest) names[lc(i.name)] = true; });
+    S.log.forEach(function (e) { if (e.status === "Never" || e.rating === "Not again") names[lc(e.name)] = true; });
+    return names;
+  }
+  function recentNames(days) {
+    var names = {};
+    S.log.forEach(function (e) {
+      if (e.status === "Cooked" && daysSince(e.cookedOn) <= days) names[lc(e.name)] = true;
+    });
+    return names;
+  }
+
+  function vibeScore(meal, vibe) {
+    var text = lc(meal.name + " " + (meal.tags || []).join(" "));
+    var v = " " + lc(vibe) + " ";
+    var score = 0;
+    VIBE_RULES.forEach(function (rule) {
+      var triggered = rule.words.some(function (w) { return v.indexOf(w) !== -1; });
+      if (!triggered) return;
+      if (rule.effort && lc(meal.effort) === rule.effort) score += 2;
+      if (rule.match && rule.match.some(function (m) { return text.indexOf(m) !== -1; })) score += 3;
+    });
+    return score;
+  }
+
+  function leftoverFor(name) {
+    var key = lc(name);
+    if (S.deck && S.deck.leftovers[key]) return S.deck.leftovers[key];
+    if (FALLBACK_LEFTOVERS[key]) return FALLBACK_LEFTOVERS[key];
     return null;
   }
 
-  function allFridgeItems() {
-    var set = {};
-    meals.forEach(function (m) { m.key.forEach(function (k) { set[k] = true; }); });
-    fridgeCustomItems.forEach(function (c) { set[c] = true; });
-    return Object.keys(set).sort(function (a, b) { return a.localeCompare(b); });
+  function savedCard(idea) {
+    var w = S.week;
+    var useHits = hits(w.useUp, idea.ingredients);
+    var haveHits = hits(w.have, idea.ingredients);
+    var lo = idea.leftoverIdea ? { idea: idea.leftoverIdea, extraIngredients: idea.leftoverIngredients || [] } : leftoverFor(idea.name);
+    var why = [idea.favorite ? "One of your favorites" : "From your saved meals"];
+    if (useHits.length) why.push("uses up your " + useHits.join(" & ").toLowerCase());
+    else if (haveHits.length) why.push("uses the " + haveHits.join(" & ").toLowerCase() + " you have");
+    if (idea.lastMade) why.push(daysSince(idea.lastMade) > 60 ? "haven't had it since " + fmtShort(idea.lastMade) : "last made " + fmtShort(idea.lastMade));
+    return {
+      key: "saved:" + idea.id, source: "Saved", ideaId: idea.id, favorite: idea.favorite,
+      name: idea.name, why: why.join(" · ") + ".", effort: idea.effort, comp: idea.comp,
+      ingredients: idea.ingredients, uses: uniq(useHits.concat(haveHits)), useUpHits: useHits,
+      recipe: idea.recipe, leftoverIdea: lo ? lo.idea : "", leftoverIngredients: lo ? lo.extraIngredients : [],
+      needsLeftover: !lo
+    };
   }
 
-  function isChecked(item) {
-    return fridgeChecked.indexOf(item.toLowerCase()) !== -1;
+  function aiCard(s) {
+    var w = S.week;
+    var useHits = uniq(hits(w.useUp, s.ingredients).concat(hits(w.useUp, s.uses)));
+    return {
+      key: "new:" + lc(s.name), source: "New idea", ideaId: null, favorite: false,
+      name: s.name, why: s.why, effort: s.effort, comp: s.comp, ingredients: s.ingredients,
+      uses: uniq((s.uses || []).concat(hits(w.have, s.ingredients))), useUpHits: useHits,
+      recipe: s.recipe, recipeSource: s.recipeSource, leftoverIdea: s.leftoverIdea, leftoverIngredients: s.leftoverIngredients
+    };
   }
 
-  // ---------- Notion sync ----------
-  var syncPill = document.getElementById("syncPill");
-  fetch("/api/meals").then(function (r) { return r.json(); }).then(function (data) {
-    if (data && data.configured && data.meals && data.meals.length) {
-      meals = data.meals;
-      syncPill.textContent = "🟢 Synced with Notion";
-      syncPill.classList.remove("offline");
-    } else {
-      syncPill.textContent = "⚪ Local only";
+  function rankSaved() {
+    var blocked = blockedNames();
+    var recent = recentNames(21);
+    var inWeek = {};
+    weekEntries().forEach(function (e) { inWeek[lc(e.name)] = true; if (e.ideaId) inWeek["id:" + e.ideaId] = true; });
+    var skipped = load(skippedKey(), []);
+    var w = S.week;
+    return S.ideas.filter(function (i) {
+      var n = lc(i.name);
+      var dinner = !i.mealTypes || !i.mealTypes.length || i.mealTypes.indexOf("dinner") !== -1;
+      return dinner && !i.neverSuggest && !blocked[n] && !inWeek[n] && !inWeek["id:" + i.id] && !recent[n] &&
+        skipped.indexOf(n) === -1 && !(i.lastMade && daysSince(i.lastMade) < 21);
+    }).map(function (i) {
+      var score = (i.favorite ? 4 : 0) + 3 * hits(w.useUp, i.ingredients).length + 2 * hits(w.have, i.ingredients).length +
+        vibeScore(i, w.vibe) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
+      return { idea: i, score: score };
+    }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return savedCard(x.idea); });
+  }
+
+  function quotas() {
+    var entries = weekEntries();
+    var savedYes = entries.filter(function (e) { return e.source === "Saved"; }).length;
+    var newYes = entries.length - savedYes;
+    var savedTarget = S.ai ? S.week.savedPerWeek : TOTAL;
+    return {
+      need: Math.max(0, TOTAL - entries.length),
+      savedLeft: Math.max(0, savedTarget - savedYes),
+      newLeft: S.ai ? Math.max(0, (TOTAL - savedTarget) - newYes) : 0
+    };
+  }
+
+  function startDeck() {
+    S.deck = { saved: rankSaved(), fresh: [], current: null, last: null, shown: {}, leftovers: {}, aiLoading: false, aiError: null, aiRounds: 0 };
+    S.planMode = "deck";
+    if (S.ai) fetchIdeas();
+    nextCard();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function nextCard() {
+    var d = S.deck;
+    var q = quotas();
+    d.current = null;
+    if (q.need === 0) return;
+    var pickNew = q.newLeft > 0 && d.fresh.length && (q.savedLeft === 0 || d.last === "saved" || !d.saved.length);
+    if (pickNew) d.current = d.fresh.shift();
+    else if (q.savedLeft > 0 && d.saved.length) d.current = d.saved.shift();
+    else if (d.fresh.length) d.current = d.fresh.shift();
+    else if (!S.ai && d.saved.length) d.current = d.saved.shift();
+    else if (S.ai && d.saved.length && !d.aiLoading && (d.aiRounds >= 3 || d.aiError)) d.current = d.saved.shift();
+    if (d.current) {
+      d.last = d.current.source === "Saved" ? "saved" : "new";
+      d.shown[lc(d.current.name)] = true;
     }
-    renderAll();
-  }).catch(function () {
-    syncPill.textContent = "⚪ Local only";
-    renderAll();
-  });
+    if (S.ai && !d.aiLoading && d.fresh.length < 2 && (q.newLeft > 0 || !d.saved.length) && d.aiRounds < 4) fetchIdeas();
+  }
 
-  // ---------- Weekly grid ----------
-  var weekGrid = document.getElementById("weekGrid");
-  var labels = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+  function fetchIdeas() {
+    var d = S.deck;
+    if (!d || d.aiLoading) return;
+    var q = quotas();
+    var exclude = {};
+    Object.keys(blockedNames()).forEach(function (n) { exclude[n] = true; });
+    Object.keys(recentNames(28)).forEach(function (n) { exclude[n] = true; });
+    Object.keys(d.shown).forEach(function (n) { exclude[n] = true; });
+    weekEntries().forEach(function (e) { exclude[lc(e.name)] = true; });
+    load(skippedKey(), []).forEach(function (n) { exclude[n] = true; });
+    S.ideas.forEach(function (i) { exclude[lc(i.name)] = true; });
+    var needLeftovers = d.saved.concat(d.current ? [d.current] : []).filter(function (c) { return c.needsLeftover; })
+      .slice(0, 6).map(function (c) { return c.name; });
 
-  function renderDatalists() {
-    MEAL_SLOTS.forEach(function (slot) {
-      var dl = document.getElementById("dl-" + slot);
-      dl.innerHTML = "";
-      meals.filter(function (m) { return m.mealTypes.indexOf(slot) !== -1; }).forEach(function (m) {
-        var opt = document.createElement("option");
-        opt.value = m.name;
-        var note = missingText(m.comp);
-        opt.label = m.name + (isBalanced(m.comp) ? " — balanced" : (note ? " — " + note.replace("No ", "no ") : ""));
-        dl.appendChild(opt);
+    d.aiLoading = true;
+    d.aiError = null;
+    d.aiRounds += 1;
+    var w = S.week;
+    api("/api/suggest", {
+      method: "POST",
+      body: {
+        have: w.have, useUp: w.useUp, vibe: w.vibe, month: MONTHS[new Date().getMonth()],
+        count: Math.min(8, Math.max(q.newLeft, 1) + 3),
+        exclude: Object.keys(exclude).slice(0, 120), needLeftovers: needLeftovers
+      }
+    }).then(function (res) {
+      if (S.deck !== d) return;
+      d.aiLoading = false;
+      Object.keys(res.leftovers || {}).forEach(function (name) {
+        d.leftovers[lc(name)] = res.leftovers[name];
       });
+      d.saved.forEach(fillLeftover);
+      if (d.current) fillLeftover(d.current);
+      (res.suggestions || []).forEach(function (s) {
+        if (exclude[lc(s.name)] || d.shown[lc(s.name)]) return;
+        if (d.fresh.some(function (c) { return lc(c.name) === lc(s.name); })) return;
+        d.fresh.push(aiCard(s));
+      });
+      if (!d.current) nextCard();
+      render();
+    }).catch(function (err) {
+      if (S.deck !== d) return;
+      d.aiLoading = false;
+      if (err && err.passcode) { askPasscode(); return; }
+      d.aiError = err.message || "Couldn't get new ideas.";
+      if (!d.current) nextCard();
+      render();
     });
   }
 
-  function renderWeekGrid() {
-    var pieces = ['<div></div><div class="col-head">🍳 Breakfast</div><div class="col-head">🥪 Lunch</div><div class="col-head">🍽️ Dinner</div>'];
-    DAYS.forEach(function (day) {
-      pieces.push('<div class="day-block" style="display:contents;">');
-      pieces.push('<div class="day-label">' + day + '</div>');
-      MEAL_SLOTS.forEach(function (slot) {
-        var val = weekPlan[day][slot] || "";
-        var meal = findMeal(val);
-        var badges = meal ? balanceBadgeHtml(meal.comp) : "";
-        pieces.push(
-          '<div class="meal-cell" data-meal-label="' + labels[slot] + '">' +
-          '<input type="text" list="dl-' + slot + '" data-day="' + day + '" data-slot="' + slot + '" value="' + escapeHtml(val) + '" placeholder="' + labels[slot] + '…">' +
-          '<div class="cell-badges">' + badges + '</div>' +
-          '</div>'
-        );
-      });
-      pieces.push('</div>');
-    });
-    weekGrid.innerHTML = pieces.join("");
-    weekGrid.querySelectorAll("input").forEach(function (input) {
-      input.addEventListener("input", function () {
-        var day = input.getAttribute("data-day"), slot = input.getAttribute("data-slot");
-        weekPlan[day][slot] = input.value;
-        saveJSON("weekPlan", weekPlan);
-        updateCellBadges(input);
-        renderGroceryList();
-      });
-    });
+  function fillLeftover(card) {
+    if (!card.needsLeftover) return;
+    var lo = leftoverFor(card.name);
+    if (lo) { card.leftoverIdea = lo.idea; card.leftoverIngredients = lo.extraIngredients || []; card.needsLeftover = false; }
   }
 
-  function updateCellBadges(input) {
-    var cell = input.closest(".meal-cell");
-    var meal = findMeal(input.value);
-    cell.querySelector(".cell-badges").innerHTML = meal ? balanceBadgeHtml(meal.comp) : "";
+  function mealPayload(c) {
+    return {
+      name: c.name, ingredients: c.ingredients || [], leftoverIdea: c.leftoverIdea || "",
+      leftoverIngredients: c.leftoverIngredients || [], why: c.why || "", recipe: c.recipe || null,
+      effort: c.effort || "medium", comp: c.comp || [], source: c.source, ideaId: c.ideaId || null
+    };
   }
 
-  // ---------- Fridge matcher ----------
-  var fridgeTabsEl = document.getElementById("fridgeTabs");
-  var fridgeChecklistEl = document.getElementById("fridgeChecklist");
-  var fridgeResultsEl = document.getElementById("fridgeResults");
-
-  function renderFridgeTabs() {
-    var tabs = [["all", "All"], ["breakfast", "🍳 Breakfast"], ["lunch", "🥪 Lunch"], ["dinner", "🍽️ Dinner"]];
-    fridgeTabsEl.innerHTML = tabs.map(function (t) {
-      return '<button type="button" class="tab' + (fridgeTab === t[0] ? " active" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
-    }).join("");
-    fridgeTabsEl.querySelectorAll(".tab").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        fridgeTab = btn.getAttribute("data-tab");
-        renderFridgeTabs();
-        renderFridgeResults();
+  function decide(choice) {
+    var d = S.deck;
+    var c = d && d.current;
+    if (!c) return;
+    if (choice === "yes") {
+      var temp = Object.assign(mealPayload(c), { id: uid("tmp"), weekOf: S.weekOf, status: "Planned", cookedOn: null, rating: null });
+      S.log.unshift(temp);
+      act("addToWeek", { weekOf: S.weekOf, meal: mealPayload(c) }).then(function (res) {
+        S.log = S.log.filter(function (e) { return e.id !== temp.id || !res.entry; });
+        render();
+      }).catch(function () {
+        S.log = S.log.filter(function (e) { return e.id !== temp.id; });
+        render();
       });
-    });
+      if (quotas().need === 0) toast("That's 5! Your week is set.");
+    } else if (choice === "skip") {
+      var skipped = load(skippedKey(), []);
+      skipped.push(lc(c.name));
+      save(skippedKey(), skipped);
+    } else if (choice === "never") {
+      if (c.ideaId) { var i = ideaById(c.ideaId); if (i) i.neverSuggest = true; }
+      act("block", { weekOf: S.weekOf, meal: mealPayload(c) }).catch(function () {});
+      toast("Got it — we won't suggest " + c.name + " again.");
+    }
+    nextCard();
+    render();
   }
 
-  function renderFridgeChecklist() {
-    var items = allFridgeItems();
-    fridgeChecklistEl.innerHTML = items.map(function (item) {
-      return '<label><input type="checkbox" data-item="' + escapeHtml(item) + '" ' + (isChecked(item) ? "checked" : "") + '>' + escapeHtml(item) + '</label>';
-    }).join("");
-    fridgeChecklistEl.querySelectorAll("input").forEach(function (cb) {
-      cb.addEventListener("change", function () {
-        var item = cb.getAttribute("data-item").toLowerCase();
-        if (cb.checked) {
-          if (fridgeChecked.indexOf(item) === -1) fridgeChecked.push(item);
-        } else {
-          fridgeChecked = fridgeChecked.filter(function (i) { return i !== item; });
-        }
-        saveJSON("fridgeChecked", fridgeChecked);
-        renderFridgeResults();
-        renderGroceryList();
-      });
-    });
-  }
+  // =====================================================================
+  // Rendering
+  // =====================================================================
+  function render() {
+    $("weekLabel").textContent = "Week of " + fmtShort(S.weekOf);
+    var dot = $("syncDot");
+    dot.textContent = S.store ? (S.remote ? "● Synced with Notion" : "On this device only") : "";
+    dot.className = "sync-dot" + (S.remote ? " on" : "");
+    document.querySelectorAll(".tabbar button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === S.tab); });
+    ["plan", "week", "groceries", "history"].forEach(function (t) { $("tab-" + t).hidden = S.tab !== t; });
+    var n = weekEntries().length;
+    var wc = $("weekCount");
+    wc.hidden = !n;
+    wc.textContent = n;
 
-  function renderFridgeResults() {
-    var pool = meals.filter(function (m) { return fridgeTab === "all" || m.mealTypes.indexOf(fridgeTab) !== -1; });
-    var makeable = pool.filter(function (m) {
-      return m.key.every(function (k) { return isChecked(k); });
-    });
-    if (!makeable.length) {
-      fridgeResultsEl.innerHTML = '<div class="empty-note">Check off ingredients to see what you can make.</div>';
+    var banner = $("globalBanner");
+    if (S.error) {
+      banner.innerHTML = '<div class="banner error"><b>Couldn\'t load your meals.</b> ' + esc(S.error) +
+        ' <div style="margin-top:0.5rem"><button class="btn small" data-act="retry">Try again</button></div></div>';
+    } else {
+      banner.innerHTML = "";
+    }
+    if (S.loading || !S.week) {
+      $("tab-" + S.tab).innerHTML = S.error ? "" : '<div class="card loading-card"><div class="spinner"></div>Loading your meals…</div>';
       return;
     }
-    fridgeResultsEl.innerHTML = makeable.map(function (m) {
-      return (
-        '<div class="meal-result">' +
-        '<div class="name-row"><span class="name">' + escapeHtml(m.name) + '</span>' +
-        '<span class="badge effort effort-' + m.effort + '">' + m.effort + '</span></div>' +
-        '<div class="badges">' + balanceBadgeHtml(m.comp) + m.mealTypes.map(function (t) { return '<span class="badge mealtype">' + t + '</span>'; }).join("") + '</div>' +
-        '<div class="ingredients">' + m.key.join(", ") + '</div>' +
-        '</div>'
-      );
+    if (S.tab === "plan") renderPlan();
+    if (S.tab === "week") renderWeek();
+    if (S.tab === "groceries") renderGroceries();
+    if (S.tab === "history") renderHistory();
+  }
+
+  function chipList(items, cls, removeAttr) {
+    return items.map(function (item) {
+      return '<span class="chip ' + cls + '">' + esc(item) + ' <button class="x" ' + removeAttr + '="' + esc(item) + '" aria-label="Remove">×</button></span>';
     }).join("");
   }
 
-  document.getElementById("addCustomItemBtn").addEventListener("click", addCustomItem);
-  document.getElementById("customItemInput").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); addCustomItem(); }
+  function renderPlan() {
+    var el = $("tab-plan");
+    var w = S.week;
+    var q = quotas();
+    var picked = weekEntries().length;
+
+    var dots = '<div class="progress"><div class="dots">';
+    for (var i = 0; i < TOTAL; i++) dots += '<span class="dot' + (i < picked ? " on" : "") + '"></span>';
+    dots += '</div><span class="small muted">' + picked + " of " + TOTAL + " dinners picked</span></div>";
+
+    if (S.planMode === "deck" && S.deck) {
+      el.innerHTML = '<div class="card"><div class="inputs-summary"><div class="what">' + summaryText() +
+        '</div><button class="link-btn" data-act="edit-inputs">Edit</button></div></div>' + dots + renderDeck();
+      return;
+    }
+
+    var customHave = w.have.filter(function (h) { return !PROTEINS.some(function (p) { return lc(p) === lc(h); }); });
+    var proteinChips = PROTEINS.map(function (p) {
+      var on = w.have.some(function (h) { return lc(h) === lc(p); });
+      return '<button class="chip' + (on ? " on" : "") + '" data-toggle-have="' + esc(p) + '">' + (on ? "✓ " : "") + esc(p) + "</button>";
+    }).join("");
+
+    el.innerHTML =
+      dots +
+      (q.need === 0
+        ? '<div class="banner">You\'ve got your ' + TOTAL + ' dinners for this week. <button class="link-btn" data-goto="week">See them →</button></div>'
+        : "") +
+      '<div class="card">' +
+        "<h2>What do we have?</h2>" +
+        '<p class="hint">Tap any meat or protein you have at home.</p>' +
+        '<div class="chips">' + proteinChips + chipList(customHave, "on", "data-remove-have") + "</div>" +
+        '<form class="add-input" data-add="have"><input name="item" placeholder="Something else we have…" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+        '<div class="section-label">Use up this week</div>' +
+        '<p class="hint" style="margin-top:-0.2rem">Things that will go bad soon. Dinners that use them come first.</p>' +
+        '<div class="chips">' + (w.useUp.length ? chipList(w.useUp, "use", "data-remove-use") : '<span class="small muted">Nothing yet</span>') + "</div>" +
+        '<form class="add-input" data-add="useUp"><input name="item" placeholder="e.g. half a bag of spinach" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+      "</div>" +
+      '<div class="card">' +
+        "<h2>Anything to consider this week?</h2>" +
+        '<p class="hint">The weather, your mood, a busy week — anything.</p>' +
+        '<textarea id="vibe" placeholder="' + esc(seasonalVibe()) + '">' + esc(w.vibe) + "</textarea>" +
+        '<div class="chips" style="margin-top:0.6rem">' +
+          VIBE_CHIPS.map(function (v) { return '<button class="chip" data-vibe="' + esc(v) + '">+ ' + esc(v) + "</button>"; }).join("") +
+        "</div>" +
+      "</div>" +
+      '<div class="card"><details class="settings"><summary>⚙︎ Settings: mix & staples</summary>' +
+        '<div class="section-label">Each week</div>' +
+        (S.ai
+          ? '<div class="row"><span class="stepper"><button data-saved-step="-1">−</button><b>' + w.savedPerWeek + '</b><button data-saved-step="1">+</button></span>' +
+            '<span class="small">from your saved meals, ' + (TOTAL - w.savedPerWeek) + " new ideas</span></div>"
+          : '<p class="small muted">All 5 suggestions come from your saved meals until Claude is connected (see README).</p>') +
+        '<div class="section-label">Staples we always have</div>' +
+        '<p class="hint" style="margin-top:-0.2rem">These never go on the grocery list.</p>' +
+        '<div class="chips">' + chipList(staples(), "", "data-remove-staple") + "</div>" +
+        '<form class="add-input" data-add="staples"><input name="item" placeholder="Add a staple…" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+      "</details></div>" +
+      (q.need > 0
+        ? '<button class="btn block" data-act="start-deck">' + (picked ? "Keep picking — " + q.need + " to go" : "Suggest dinners") + "</button>"
+        : '<p class="small muted" style="text-align:center">Want to swap one? Remove it on the This week tab, then come back here.</p>');
+  }
+
+  function summaryText() {
+    var w = S.week;
+    var parts = [];
+    if (w.useUp.length) parts.push("Use up: <b>" + esc(w.useUp.join(", ")) + "</b>");
+    if (w.have.length) parts.push("Have: <b>" + esc(w.have.join(", ")) + "</b>");
+    parts.push("Vibe: <b>" + esc(w.vibe || "anything goes") + "</b>");
+    return parts.join("<br>");
+  }
+
+  function renderDeck() {
+    var d = S.deck;
+    var q = quotas();
+    if (q.need === 0) {
+      return '<div class="card empty"><div class="big">🎉</div><b>Your ' + TOTAL + ' dinners are set.</b><p class="small">The grocery list is ready too.</p>' +
+        '<div class="row" style="justify-content:center;gap:0.6rem;margin-top:0.6rem"><button class="btn" data-goto="week">See this week</button><button class="btn ghost" data-goto="groceries">Groceries</button></div></div>';
+    }
+    var c = d.current;
+    var status = "";
+    if (d.aiLoading) status = '<p class="small muted" style="text-align:center;margin:0.75rem 0 0">Claude is finding new recipes…</p>';
+    if (d.aiError) status = '<div class="banner error" style="margin-top:0.75rem">' + esc(d.aiError) + ' <button class="link-btn" data-act="retry-ai">Try again</button></div>';
+
+    if (!c) {
+      if (d.aiLoading) {
+        return '<div class="deck-wrap empty"><div class="suggestion loading-card"><div class="spinner"></div><b>Looking up recipes that fit your week…</b>' +
+          '<p class="small muted">This takes about 30 seconds.</p></div></div>';
+      }
+      return '<div class="card empty"><div class="big">🤔</div><b>That\'s all the ideas for now.</b><p class="small">' +
+        (S.ai ? "Ask for another batch, or change what you have or the vibe." : "Add more meals to your Notion database, or connect Claude for new ideas.") +
+        "</p>" + (S.ai ? '<button class="btn" data-act="more-ai">Get more ideas</button>' : "") + "</div>" + status;
+    }
+
+    var badge = c.source === "Saved"
+      ? (c.favorite ? '<span class="badge fav">♥ Favorite</span>' : '<span class="badge saved">From your list</span>')
+      : '<span class="badge new">✦ New idea</span>';
+    return '<div class="deck-wrap"><article class="suggestion" data-key="' + esc(c.key) + '">' +
+      '<div class="top">' + badge + stamp(c.effort) + "</div>" +
+      "<h3>" + esc(c.name) + "</h3>" +
+      '<p class="why">' + esc(c.why) + "</p>" +
+      (c.useUpHits && c.useUpHits.length ? '<div class="cook-first">⏰ Uses up your ' + esc(c.useUpHits.join(", ").toLowerCase()) + " — we'd cook this early in the week</div>" : "") +
+      (c.leftoverIdea
+        ? '<div class="leftover">🔁 <strong>Leftovers → ' + esc(c.leftoverIdea) + "</strong>" +
+          (c.leftoverIngredients && c.leftoverIngredients.length ? '<div class="small muted">also needs ' + esc(c.leftoverIngredients.join(", ").toLowerCase()) + "</div>" : "") + "</div>"
+        : (c.needsLeftover && d.aiLoading ? '<div class="leftover muted small">🔁 Leftover idea coming…</div>' : "")) +
+      '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + balanceBadge(c.comp) + '<span class="spacer"></span><span class="small">' + recipeLink(c) + "</span></div>" +
+      '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
+      '<button data-decide="skip">Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
+      "</article></div>" + status;
+  }
+
+  function cookFirstFor(e) {
+    return S.week ? hits(S.week.useUp, e.ingredients) : [];
+  }
+
+  function renderWeek() {
+    var el = $("tab-week");
+    var entries = weekEntries().slice().sort(function (a, b) {
+      var ca = a.status === "Cooked" ? 2 : (cookFirstFor(a).length ? 0 : 1);
+      var cb = b.status === "Cooked" ? 2 : (cookFirstFor(b).length ? 0 : 1);
+      return ca - cb;
+    });
+    var cooked = entries.filter(function (e) { return e.status === "Cooked"; }).length;
+    var prevLeft = weekEntries(addDays(S.weekOf, -7)).filter(function (e) { return e.status === "Planned"; });
+
+    var html = "";
+    if (prevLeft.length) {
+      html += '<div class="banner">' + prevLeft.length + " dinner" + (prevLeft.length > 1 ? "s" : "") + " from last week didn't get made (" +
+        esc(prevLeft.map(function (e) { return e.name; }).join(", ")) + '). <button class="link-btn" data-act="carry-over">Move to this week</button></div>';
+    }
+    if (!entries.length) {
+      el.innerHTML = html + '<div class="card empty"><div class="big">🍽️</div><b>No dinners picked yet.</b><p class="small">Say yes to a few suggestions and they\'ll show up here.</p>' +
+        '<button class="btn" data-goto="plan">Start planning</button></div>';
+      return;
+    }
+    html += '<p class="small muted" style="margin:0 0 0.75rem">' + cooked + " of " + entries.length + " cooked · cook in any order</p>";
+    html += entries.map(function (e) {
+      var idea = e.ideaId ? ideaById(e.ideaId) : null;
+      var fav = Boolean(idea && idea.favorite);
+      var first = e.status !== "Cooked" ? cookFirstFor(e) : [];
+      var ratingText = { Loved: "❤️ Loved it", Fine: "👍 It was fine", "Not again": "👎 Not again" }[e.rating] || "";
+      return '<div class="card meal-item' + (e.status === "Cooked" ? " cooked" : "") + '">' +
+        '<div class="title-row"><h3>' + esc(e.name) + "</h3>" +
+        '<button class="heart' + (fav ? " on" : "") + '" data-heart="' + esc(e.id) + '" aria-label="Favorite">' + (fav ? "♥" : "♡") + "</button>" +
+        '<button class="icon-btn" data-remove="' + esc(e.id) + '" aria-label="Remove">✕</button></div>' +
+        '<div class="meta">' + stamp(e.effort) + (e.source === "Saved" ? '<span class="badge saved">Saved</span>' : '<span class="badge new">New</span>') + balanceBadge(e.comp) + "</div>" +
+        (first.length ? '<div class="cook-first">⏰ Cook first — uses your ' + esc(first.join(", ").toLowerCase()) + "</div>" : "") +
+        (e.leftoverIdea ? '<div class="leftover">🔁 <strong>Leftovers → ' + esc(e.leftoverIdea) + "</strong></div>" : "") +
+        '<div class="meal-actions">' +
+          (e.status === "Cooked"
+            ? '<span class="cooked-note">Cooked ' + esc(fmtShort(e.cookedOn)) + (ratingText ? " · " + ratingText : "") + '</span><button class="link-btn" data-cook="' + esc(e.id) + '">Change</button>'
+            : '<button class="btn small" data-cook="' + esc(e.id) + '">Cooked it</button>') +
+          '<span class="spacer"></span><span class="small">' + recipeLink(e) + "</span>" +
+        "</div></div>";
+    }).join("");
+    if (entries.length < TOTAL) {
+      html += '<button class="btn block ghost" data-goto-deck="1">Pick ' + (TOTAL - entries.length) + " more</button>";
+    }
+    el.innerHTML = html;
+  }
+
+  function groceryItems() {
+    var w = S.week;
+    var skip = (w.have || []).concat(w.useUp || [], staples());
+    var map = {};
+    var excluded = {};
+    weekEntries().filter(function (e) { return e.status === "Planned"; }).forEach(function (e) {
+      var add = function (ing, forLeftovers) {
+        var name = String(ing).trim();
+        if (!name) return;
+        if (skip.some(function (s) { return sameThing(s, name); })) { excluded[lc(name)] = name; return; }
+        var key = tokens(name).join(" ");
+        if (!map[key]) map[key] = { key: key, name: name, meals: [], leftoversOnly: true };
+        var label = forLeftovers ? e.name + " leftovers" : e.name;
+        if (map[key].meals.indexOf(label) === -1) map[key].meals.push(label);
+        if (!forLeftovers) map[key].leftoversOnly = false;
+      };
+      (e.ingredients || []).forEach(function (i) { add(i, false); });
+      (e.leftoverIngredients || []).forEach(function (i) { add(i, true); });
+    });
+    load("mp:grocery-extra:" + S.weekOf, []).forEach(function (x) {
+      var key = tokens(x).join(" ");
+      if (!map[key]) map[key] = { key: key, name: x, meals: ["added by you"], leftoversOnly: false };
+    });
+    return { items: Object.keys(map).map(function (k) { return map[k]; }), excluded: Object.keys(excluded).map(function (k) { return excluded[k]; }) };
+  }
+
+  function renderGroceries() {
+    var el = $("tab-groceries");
+    var g = groceryItems();
+    var checked = load("mp:grocery:" + S.weekOf, []);
+    if (!weekEntries().length) {
+      el.innerHTML = '<div class="card empty"><div class="big">🛒</div><b>Nothing to buy yet.</b><p class="small">Pick your dinners and the list builds itself.</p><button class="btn" data-goto="plan">Start planning</button></div>';
+      return;
+    }
+    var groups = {};
+    g.items.forEach(function (it) { var c = categorize(it.name); (groups[c] = groups[c] || []).push(it); });
+    var left = g.items.filter(function (it) { return checked.indexOf(it.key) === -1; }).length;
+    var html = '<div class="card"><div class="row"><div><h2>Grocery list</h2><p class="hint" style="margin:0">' + left + " of " + g.items.length + ' left to get</p></div><span class="spacer"></span>' +
+      '<button class="btn small ghost" data-act="copy-groceries">Copy</button></div>';
+    CATEGORY_ORDER.forEach(function (cat) {
+      if (!groups[cat]) return;
+      html += '<div class="g-group"><h3>' + esc(cat) + "</h3><ul>" + groups[cat].sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (it) {
+        var on = checked.indexOf(it.key) !== -1;
+        return '<li><label><input type="checkbox" data-grocery="' + esc(it.key) + '"' + (on ? " checked" : "") + '><span><span class="name">' + esc(it.name) + "</span>" +
+          '<span class="for">' + esc(it.meals.join(", ")) + "</span></span></label></li>";
+      }).join("") + "</ul></div>";
+    });
+    html += '<form class="add-input" data-add="grocery"><input name="item" placeholder="Add something else…" autocomplete="off"><button class="btn small ghost">Add</button></form>';
+    if (checked.length) html += '<div style="margin-top:0.75rem"><button class="link-btn" data-act="clear-checked">Uncheck everything</button></div>';
+    html += "</div>";
+    if (g.excluded.length) {
+      html += '<p class="small muted" style="padding:0 0.25rem">Not on the list because you already have them: ' + esc(g.excluded.join(", ").toLowerCase()) +
+        '. Edit what you have on the Plan tab, or your staples in Settings.</p>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderHistory() {
+    var el = $("tab-history");
+    var seg = '<div class="segmented"><button data-hview="cooked" class="' + (S.historyView === "cooked" ? "on" : "") + '">What we had</button>' +
+      '<button data-hview="favorites" class="' + (S.historyView === "favorites" ? "on" : "") + '">♥ Favorites</button></div>';
+    var inWeek = {};
+    weekEntries().forEach(function (e) { inWeek[lc(e.name)] = true; });
+    var addBtn = function (attr, id, name) {
+      return inWeek[lc(name)] ? '<span class="small muted">This week</span>' : '<button class="btn small ghost" ' + attr + '="' + esc(id) + '">+ Week</button>';
+    };
+
+    if (S.historyView === "cooked") {
+      var cooked = S.log.filter(function (e) { return e.status === "Cooked"; })
+        .sort(function (a, b) { return String(b.cookedOn || "").localeCompare(String(a.cookedOn || "")); });
+      if (!cooked.length) {
+        el.innerHTML = seg + '<div class="card empty"><div class="big">📖</div><b>Nothing logged yet.</b><p class="small">Tap “Cooked it” on a dinner and it lands here.</p></div>';
+        return;
+      }
+      el.innerHTML = seg + '<div class="card">' + cooked.map(function (e) {
+        var idea = e.ideaId ? ideaById(e.ideaId) : null;
+        var fav = Boolean(idea && idea.favorite);
+        var emoji = { Loved: "❤️", Fine: "👍", "Not again": "👎" }[e.rating] || "";
+        return '<div class="h-item"><div class="main"><div class="name">' + esc(e.name) + "</div>" +
+          '<div class="sub">' + esc(fmtShort(e.cookedOn)) + (emoji ? " · " + emoji : "") + (e.leftoverIdea ? " · leftovers: " + esc(e.leftoverIdea) : "") + "</div></div>" +
+          '<button class="heart' + (fav ? " on" : "") + '" data-heart="' + esc(e.id) + '">' + (fav ? "♥" : "♡") + "</button>" +
+          (e.rating === "Not again" ? "" : addBtn("data-readd-entry", e.id, e.name)) + "</div>";
+      }).join("") + "</div>";
+      return;
+    }
+
+    var favs = S.ideas.filter(function (i) { return i.favorite && !i.neverSuggest; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (!favs.length) {
+      el.innerHTML = seg + '<div class="card empty"><div class="big">♡</div><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>";
+      return;
+    }
+    el.innerHTML = seg + '<div class="card">' + favs.map(function (i) {
+      return '<div class="h-item"><div class="main"><div class="name">' + esc(i.name) + "</div>" +
+        '<div class="sub">' + (i.lastMade ? "Last made " + esc(fmtShort(i.lastMade)) : "Not made yet") + (i.timesMade ? " · made " + i.timesMade + "×" : "") + "</div></div>" +
+        '<button class="heart on" data-unheart-idea="' + esc(i.id) + '">♥</button>' + addBtn("data-readd-idea", i.id, i.name) + "</div>";
+    }).join("") + "</div>";
+  }
+
+  // =====================================================================
+  // Sheets
+  // =====================================================================
+  function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
+  function closeSheet() { $("sheet").hidden = true; }
+  $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) closeSheet(); });
+
+  function askRating(entry) {
+    openSheet('<h2>How was ' + esc(entry.name) + "?</h2>" +
+      '<p class="hint">This goes in your history so the suggestions get better.</p><div class="choices">' +
+      '<button data-rate="Loved">❤️ Loved it<small>Saves it to your favorites' + (S.remote ? " in Notion" : "") + "</small></button>" +
+      '<button data-rate="Fine">👍 It was fine<small>Might come back around later</small></button>' +
+      '<button data-rate="Not again">👎 Not again<small>We won\'t suggest it again</small></button></div>' +
+      '<button class="btn block ghost" data-act="close-sheet">Cancel</button>');
+    $("sheetBody").setAttribute("data-entry", entry.id);
+  }
+
+  function askPasscode() {
+    openSheet("<h2>Enter your passcode</h2><p class=\"hint\">This planner is locked. Use the passcode you set as APP_PASSCODE in Vercel.</p>" +
+      '<form data-add="passcode"><input type="password" name="item" placeholder="Passcode" autocomplete="current-password"><button class="btn block">Unlock</button></form>');
+  }
+
+  // =====================================================================
+  // Events
+  // =====================================================================
+  document.querySelector(".tabbar").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    S.tab = b.getAttribute("data-tab");
+    render();
+    window.scrollTo(0, 0);
   });
-  function addCustomItem() {
-    var input = document.getElementById("customItemInput");
+
+  $("prevWeek").addEventListener("click", function () { switchWeek(-7); });
+  $("nextWeek").addEventListener("click", function () { switchWeek(7); });
+  function switchWeek(n) {
+    if (!S.store || S.loading) return;
+    if (saveTimer) saveWeekNow();
+    S.weekOf = addDays(S.weekOf, n);
+    save("mp:weekOf", S.weekOf);
+    loadWeek();
+  }
+
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "vibe") {
+      S.week.vibe = e.target.value;
+      saveWeekSoon();
+    }
+  });
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target.closest("form[data-add]");
+    if (!form) return;
+    e.preventDefault();
+    var input = form.querySelector("input[name=item]");
     var val = input.value.trim();
     if (!val) return;
-    if (fridgeCustomItems.indexOf(val) === -1) {
-      fridgeCustomItems.push(val);
-      saveJSON("fridgeCustomItems", fridgeCustomItems);
-    }
-    if (fridgeChecked.indexOf(val.toLowerCase()) === -1) {
-      fridgeChecked.push(val.toLowerCase());
-      saveJSON("fridgeChecked", fridgeChecked);
-    }
-    input.value = "";
-    renderFridgeChecklist();
-    renderFridgeResults();
-    renderGroceryList();
-  }
-
-  // ---------- Grocery list ----------
-  var groceryListEl = document.getElementById("groceryList");
-
-  function computeGroceryGroups() {
-    var needed = {};
-    DAYS.forEach(function (day) {
-      MEAL_SLOTS.forEach(function (slot) {
-        var meal = findMeal(weekPlan[day][slot]);
-        if (meal) meal.key.forEach(function (k) { needed[k] = true; });
-      });
-    });
-    var groups = {};
-    Object.keys(needed).sort().forEach(function (ingredient) {
-      if (isChecked(ingredient)) return;
-      var cat = categorize(ingredient);
-      groups[cat] = groups[cat] || [];
-      groups[cat].push(ingredient);
-    });
-    return groups;
-  }
-
-  function renderGroceryList() {
-    var groups = computeGroceryGroups();
-    var cats = Object.keys(groups);
-    if (!cats.length) {
-      groceryListEl.innerHTML = '<div class="empty-note">Nothing needed — plan some meals above, or you already have everything.</div>';
+    var kind = form.getAttribute("data-add");
+    if (kind === "passcode") {
+      save("mp:passcode", val);
+      closeSheet();
+      S.loading = true;
+      start();
       return;
     }
-    var order = ["Protein", "Produce", "Dairy", "Pantry", "Other"];
-    cats.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
-    groceryListEl.innerHTML = '<div class="grocery-groups">' + cats.map(function (cat) {
-      return (
-        '<div class="grocery-group"><h3>' + cat + '</h3><ul>' +
-        groups[cat].map(function (item) {
-          var checked = groceryChecked.indexOf(item.toLowerCase()) !== -1;
-          return '<li><label><input type="checkbox" data-grocery-item="' + escapeHtml(item) + '" ' + (checked ? "checked" : "") + '>' + escapeHtml(item) + '</label></li>';
-        }).join("") +
-        '</ul></div>'
-      );
-    }).join("") + '</div>';
-    groceryListEl.querySelectorAll("input").forEach(function (cb) {
-      cb.addEventListener("change", function () {
-        var item = cb.getAttribute("data-grocery-item").toLowerCase();
-        if (cb.checked) {
-          if (groceryChecked.indexOf(item) === -1) groceryChecked.push(item);
-        } else {
-          groceryChecked = groceryChecked.filter(function (i) { return i !== item; });
-        }
-        saveJSON("groceryChecked", groceryChecked);
-      });
-    });
-  }
+    if (kind === "grocery") {
+      var extra = load("mp:grocery-extra:" + S.weekOf, []);
+      extra.push(val);
+      save("mp:grocery-extra:" + S.weekOf, extra);
+      render();
+      return;
+    }
+    if (kind === "staples") S.week.staples = uniq(staples().concat([val]));
+    else S.week[kind] = uniq(S.week[kind].concat([val]));
+    saveWeekSoon();
+    render();
+    var again = document.querySelector('form[data-add="' + kind + '"] input');
+    if (again) again.focus();
+  });
 
-  document.getElementById("refreshGroceryBtn").addEventListener("click", renderGroceryList);
-  document.getElementById("copyGroceryBtn").addEventListener("click", function () {
-    var groups = computeGroceryGroups();
-    var lines = [];
-    Object.keys(groups).forEach(function (cat) {
-      lines.push(cat + ":");
-      groups[cat].forEach(function (item) { lines.push("  - " + item); });
-    });
-    var text = lines.join("\n") || "Nothing needed.";
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(function () {
-        var btn = document.getElementById("copyGroceryBtn");
-        var original = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(function () { btn.textContent = original; }, 1500);
-      });
+  document.addEventListener("change", function (e) {
+    var key = e.target.getAttribute("data-grocery");
+    if (!key) return;
+    var list = load("mp:grocery:" + S.weekOf, []).filter(function (k) { return k !== key; });
+    if (e.target.checked) list.push(key);
+    save("mp:grocery:" + S.weekOf, list);
+    var g = groceryItems();
+    var left = g.items.filter(function (it) { return list.indexOf(it.key) === -1; }).length;
+    var hint = document.querySelector("#tab-groceries .hint");
+    if (hint) hint.textContent = left + " of " + g.items.length + " left to get";
+  });
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button, [data-goto]");
+    if (!t || t.closest(".tabbar") || t.id === "prevWeek" || t.id === "nextWeek") return;
+    var a = function (name) { return t.getAttribute(name); };
+    var w = S.week;
+
+    if (a("data-toggle-have")) {
+      var p = a("data-toggle-have");
+      var has = w.have.some(function (h) { return lc(h) === lc(p); });
+      w.have = has ? w.have.filter(function (h) { return lc(h) !== lc(p); }) : w.have.concat([p]);
+      saveWeekSoon(); render(); return;
+    }
+    if (a("data-remove-have")) { w.have = w.have.filter(function (h) { return h !== a("data-remove-have"); }); saveWeekSoon(); render(); return; }
+    if (a("data-remove-use")) { w.useUp = w.useUp.filter(function (h) { return h !== a("data-remove-use"); }); saveWeekSoon(); render(); return; }
+    if (a("data-remove-staple")) { w.staples = staples().filter(function (h) { return h !== a("data-remove-staple"); }); saveWeekSoon(); render(); return; }
+    if (a("data-vibe")) {
+      var v = a("data-vibe");
+      w.vibe = w.vibe ? w.vibe.replace(/\s*$/, "") + (/[.!]$/.test(w.vibe.trim()) ? " " : ". ") + v : v;
+      saveWeekSoon(); render(); return;
+    }
+    if (a("data-saved-step")) {
+      w.savedPerWeek = Math.min(TOTAL, Math.max(0, w.savedPerWeek + Number(a("data-saved-step"))));
+      saveWeekSoon(); render(); return;
+    }
+    if (a("data-decide")) { decide(a("data-decide")); return; }
+    if (a("data-goto")) { S.tab = a("data-goto"); render(); window.scrollTo(0, 0); return; }
+    if (a("data-goto-deck")) { S.tab = "plan"; startDeck(); return; }
+    if (a("data-hview")) { S.historyView = a("data-hview"); render(); return; }
+
+    if (a("data-cook")) {
+      var entry = S.log.filter(function (x) { return x.id === a("data-cook"); })[0];
+      if (entry) askRating(entry);
+      return;
+    }
+    if (a("data-rate")) {
+      var id = $("sheetBody").getAttribute("data-entry");
+      var rating = a("data-rate");
+      closeSheet();
+      var target = S.log.filter(function (x) { return x.id === id; })[0];
+      if (target) { target.status = "Cooked"; target.rating = rating; target.cookedOn = isoLocal(new Date()); render(); }
+      act("cooked", { entryId: id, rating: rating, cookedOn: isoLocal(new Date()) }).then(function () {
+        if (rating === "Loved") toast("Saved to favorites" + (S.remote ? " in Notion" : "") + " ♥");
+        render();
+      }).catch(function () { loadWeek(); });
+      return;
+    }
+    if (a("data-heart")) {
+      var he = S.log.filter(function (x) { return x.id === a("data-heart"); })[0];
+      if (!he) return;
+      var hi = he.ideaId ? ideaById(he.ideaId) : null;
+      var value = !(hi && hi.favorite);
+      if (hi) hi.favorite = value;
+      render();
+      act("favorite", { entryId: he.id, value: value }).then(function () {
+        if (value) toast("Saved to favorites" + (S.remote ? " in Notion" : "") + " ♥");
+        render();
+      }).catch(function () { loadWeek(); });
+      return;
+    }
+    if (a("data-unheart-idea")) {
+      var ui = ideaById(a("data-unheart-idea"));
+      if (ui) ui.favorite = false;
+      render();
+      act("favoriteIdea", { ideaId: a("data-unheart-idea"), value: false }).then(render).catch(function () { loadWeek(); });
+      return;
+    }
+    if (a("data-remove")) {
+      var re = S.log.filter(function (x) { return x.id === a("data-remove"); })[0];
+      if (!re || !confirm("Take " + re.name + " off this week?")) return;
+      S.log = S.log.filter(function (x) { return x.id !== re.id; });
+      render();
+      act("removeFromWeek", { entryId: re.id }).catch(function () { loadWeek(); });
+      return;
+    }
+    if (a("data-readd-entry") || a("data-readd-idea")) {
+      var meal;
+      if (a("data-readd-entry")) {
+        var src = S.log.filter(function (x) { return x.id === a("data-readd-entry"); })[0];
+        meal = Object.assign(mealPayload(src), { source: src.ideaId ? "Saved" : "New idea", why: "Back by request." });
+      } else {
+        var card = savedCard(ideaById(a("data-readd-idea")));
+        meal = Object.assign(mealPayload(card), { why: "Back by request." });
+      }
+      if (weekEntries().length >= TOTAL && !confirm("You already have " + TOTAL + " dinners this week. Add it anyway?")) return;
+      act("addToWeek", { weekOf: S.weekOf, meal: meal }).then(function () { toast("Added to this week"); render(); }).catch(function () {});
+      return;
+    }
+
+    switch (a("data-act")) {
+      case "start-deck": startDeck(); break;
+      case "edit-inputs": S.planMode = "inputs"; render(); break;
+      case "retry": S.loading = true; S.error = null; start(); break;
+      case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
+      case "close-sheet": closeSheet(); break;
+      case "carry-over":
+        weekEntries(addDays(S.weekOf, -7)).filter(function (x) { return x.status === "Planned"; }).forEach(function (x) {
+          x.weekOf = S.weekOf;
+          act("moveToWeek", { entryId: x.id, weekOf: S.weekOf }).catch(function () { loadWeek(); });
+        });
+        render();
+        break;
+      case "copy-groceries":
+        var g = groceryItems();
+        var checked = load("mp:grocery:" + S.weekOf, []);
+        var lines = [];
+        CATEGORY_ORDER.forEach(function (cat) {
+          var items = g.items.filter(function (it) { return categorize(it.name) === cat && checked.indexOf(it.key) === -1; });
+          if (!items.length) return;
+          lines.push(cat.toUpperCase());
+          items.forEach(function (it) { lines.push("☐ " + it.name); });
+          lines.push("");
+        });
+        var text = lines.join("\n").trim() || "Nothing left to buy!";
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied — paste it into Notes or a text"); });
+        break;
+      case "clear-checked":
+        save("mp:grocery:" + S.weekOf, []);
+        render();
+        break;
     }
   });
 
-  // ---------- Add meal form ----------
-  document.getElementById("addMealForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var name = document.getElementById("mealName").value.trim();
-    var keyRaw = document.getElementById("mealKey").value.trim();
-    var key = keyRaw ? keyRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean) : [];
-    var mealTypes = Array.prototype.slice.call(document.querySelectorAll("#mealTypeChecks input:checked")).map(function (cb) { return cb.value; });
-    var comp = Array.prototype.slice.call(document.querySelectorAll("#compChecks input:checked")).map(function (cb) { return cb.value; });
-    var effort = document.getElementById("mealEffort").value;
-    var statusEl = document.getElementById("formStatus");
-
-    if (!name || !mealTypes.length) {
-      statusEl.textContent = "Add a name and at least one meal type.";
-      return;
-    }
-
-    var newMeal = { name: name, key: key, comp: comp, effort: effort, mealTypes: mealTypes };
-    meals.push(newMeal);
-    renderAll();
-    document.getElementById("addMealForm").reset();
-    document.querySelector('#mealTypeChecks input[value="dinner"]').checked = true;
-    statusEl.textContent = "Added locally. Syncing to Notion…";
-
-    fetch("/api/meals", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newMeal)
-    }).then(function (r) {
-      if (!r.ok) throw new Error("sync failed");
-      return r.json();
-    }).then(function () {
-      statusEl.textContent = "Added and synced to Notion.";
-    }).catch(function () {
-      statusEl.textContent = "Added locally — will not sync until Notion is configured.";
-    });
-  });
-
-  // ---------- render ----------
-  function renderAll() {
-    renderDatalists();
-    renderWeekGrid();
-    renderFridgeTabs();
-    renderFridgeChecklist();
-    renderFridgeResults();
-    renderGroceryList();
-  }
-
-  renderAll();
+  start();
 })();
 </script>
 </body>
