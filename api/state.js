@@ -29,6 +29,7 @@ async function loadWeek(weeksId, weekOf) {
     vibe: "",
     staples: prev ? prev.staples : null,
     meats: prev ? prev.meats : [],
+    dislikes: prev ? prev.dislikes : [],
     savedPerWeek: prev ? prev.savedPerWeek : 2
   };
 }
@@ -80,6 +81,7 @@ const actions = {
       Vibe: N.text(b.vibe),
       Staples: N.list(b.staples),
       Meats: N.list(b.meats),
+      Dislikes: N.list(b.dislikes),
       "Saved Per Week": { number: Number.isFinite(+b.savedPerWeek) ? +b.savedPerWeek : 2 }
     };
     const rows = await N.queryAll(db.weeksId, { filter: { property: "Week Of", date: { equals: b.weekOf } } });
@@ -159,6 +161,16 @@ const actions = {
     const idea = await createIdeaFromEntry(db, before, before.status === "Cooked" ? before.cookedOn : null);
     const entry = N.entryFromPage(await updatePage(b.entryId, { "Meal Idea": { relation: [{ id: idea.id }] } }));
     return { entry, idea };
+  },
+
+  // A new idea they'd like to try some other week: add it to Meal Ideas, tagged "To try".
+  async saveIdea(db, b) {
+    const meal = b.meal || {};
+    if (!meal.name) throw badRequest("meal");
+    const existing = await N.queryAll(db.ideasId, { filter: { property: "Name", title: { equals: meal.name } } });
+    if (existing.length) return { idea: N.ideaFromPage(existing[0]) };
+    const page = await createPage(db.ideasId, N.ideaProperties(meal, { Tags: { multi_select: [{ name: "To try" }] } }));
+    return { idea: N.ideaFromPage(page) };
   },
 
   // Save the leftover plan picked after cooking a dinner.

@@ -151,8 +151,11 @@ async function provision() {
   }
   // Fields added after the first version of the app.
   const weeksDb = await notion(`databases/${weeksId}`);
-  if (!weeksDb.properties.Meats) {
-    await notion(`databases/${weeksId}`, { method: "PATCH", body: { properties: { Meats: { rich_text: {} } } } });
+  const weekAdds = {};
+  if (!weeksDb.properties.Meats) weekAdds.Meats = { rich_text: {} };
+  if (!weeksDb.properties.Dislikes) weekAdds.Dislikes = { rich_text: {} };
+  if (Object.keys(weekAdds).length) {
+    await notion(`databases/${weeksId}`, { method: "PATCH", body: { properties: weekAdds } });
   }
   return { ideasId, logId, weeksId };
 }
@@ -236,6 +239,7 @@ async function createWeeksDb(parentId) {
         Vibe: { rich_text: {} },
         Staples: { rich_text: {} },
         Meats: { rich_text: {} },
+        Dislikes: { rich_text: {} },
         "Saved Per Week": { number: { format: "number" } }
       }
     }
@@ -297,6 +301,7 @@ function weekFromPage(page) {
     vibe: readText(p.Vibe),
     staples: readList(p.Staples),
     meats: p.Meats ? readList(p.Meats) : [],
+    dislikes: p.Dislikes ? readList(p.Dislikes) : [],
     savedPerWeek: p["Saved Per Week"] && p["Saved Per Week"].number != null ? p["Saved Per Week"].number : 2
   };
 }

@@ -351,6 +351,9 @@
   var VIBE_CHIPS = ["Soup weather 🍲", "Comfort food", "Light & fresh", "Quick & easy", "Try something new", "Grill night", "Budget week"];
   var DEFAULT_STAPLES = ["Salt", "Pepper", "Olive oil", "Butter", "Garlic", "Flour", "Sugar", "Spices"];
   var TOTAL = 5;
+  var STEER_AFTER = 12;
+  var DIRECTIONS = ["Lighter", "Heartier, comfort food", "Quicker & easier", "More veggies", "Mexican", "Italian", "Asian",
+    "Mediterranean", "Something we've never made", "Fewer casseroles & pasta"];
 
   // Your 30 dinners, used when Notion isn't connected (and as leftover ideas for them when it is).
   var DEFAULT_IDEAS = [
@@ -572,7 +575,7 @@
       if (!week) {
         var keys = Object.keys(d.weeks).sort();
         var prev = keys.length ? d.weeks[keys[keys.length - 1]] : null;
-        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, meats: prev ? prev.meats || [] : [], savedPerWeek: prev ? prev.savedPerWeek : 2 };
+        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, meats: prev ? prev.meats || [] : [], dislikes: prev ? prev.dislikes || [] : [], savedPerWeek: prev ? prev.savedPerWeek : 2 };
       }
       return Promise.resolve({ configured: false, ideas: d.ideas, log: d.log, week: week });
     },
@@ -591,7 +594,7 @@
         return idea;
       };
       if (action === "saveWeek") {
-        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], savedPerWeek: b.savedPerWeek };
+        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], dislikes: b.dislikes || [], savedPerWeek: b.savedPerWeek };
         res.week = d.weeks[b.weekOf];
       } else if (action === "addToWeek") {
         var e = Object.assign({}, b.meal, { id: uid("local-entry"), weekOf: b.weekOf, status: "Planned", cookedOn: null, rating: null });
@@ -627,6 +630,15 @@
         if (fe.ideaId) { var fi = find(d.ideas, fe.ideaId); if (fi) { fi.favorite = Boolean(b.value); res.idea = fi; } }
         else if (b.value) { res.idea = makeIdea(fe, fe.status === "Cooked" ? fe.cookedOn : null); fe.ideaId = res.idea.id; }
         res.entry = fe;
+      } else if (action === "saveIdea") {
+        var dup = d.ideas.filter(function (x) { return lc(x.name) === lc(b.meal.name); })[0];
+        if (dup) res.idea = dup;
+        else {
+          res.idea = { id: uid("local-idea"), name: b.meal.name, ingredients: b.meal.ingredients || [], comp: b.meal.comp || [],
+            effort: b.meal.effort || "medium", tags: ["To try"], mealTypes: ["dinner"], favorite: false, neverSuggest: false,
+            lastMade: null, timesMade: 0, leftoverIdea: "", leftoverIngredients: [], recipe: b.meal.recipe || null };
+          d.ideas.push(res.idea);
+        }
       } else if (action === "setLeftover") {
         var le = find(d.log, b.entryId); le.leftoverIdea = b.idea || ""; res.entry = le;
       } else if (action === "favoriteIdea") {
@@ -666,6 +678,16 @@
   }
   function ideaById(id) { return S.ideas.filter(function (i) { return i.id === id; })[0]; }
   function staples() { return S.week && S.week.staples ? S.week.staples : DEFAULT_STAPLES; }
+  function dislikes() { return (S.week && S.week.dislikes) || []; }
+  // "Beans" rules out kidney beans, cannellini beans, bean soup…
+  function dislikedIn(meal) {
+    var words = tokens((meal.name || "") + " " + (meal.ingredients || []).join(" "));
+    return dislikes().filter(function (d) {
+      var t = tokens(d);
+      return t.length && t.every(function (w) { return words.indexOf(w) !== -1; });
+    });
+  }
+  function isToTry(idea) { return (idea.tags || []).some(function (t) { return lc(t) === "to try"; }); }
   function meats() { return S.week && S.week.meats && S.week.meats.length ? S.week.meats : DEFAULT_MEATS; }
   function skippedKey() { return "mp:skipped:" + S.weekOf; }
 
@@ -753,7 +775,7 @@
     clearTimeout(saveTimer);
     saveTimer = null;
     var w = S.week;
-    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], savedPerWeek: w.savedPerWeek })
+    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], dislikes: w.dislikes || [], savedPerWeek: w.savedPerWeek })
       .catch(function () {});
   }
   function saveWeekSoon() {
@@ -818,7 +840,7 @@
     var w = S.week;
     var useHits = hits(freeItems(w.useUp), idea.ingredients);
     var haveHits = hits(freeItems(w.have), idea.ingredients);
-    var why = [idea.favorite ? "One of your favorites" : "From your saved meals"];
+    var why = [idea.favorite ? "One of your favorites" : isToTry(idea) && !idea.timesMade ? "You saved this one to try" : "From your saved meals"];
     if (useHits.length) why.push("uses up your " + useHits.join(" & ").toLowerCase());
     else if (haveHits.length) why.push("uses the " + haveHits.join(" & ").toLowerCase() + " you have");
     if (idea.lastMade) why.push(daysSince(idea.lastMade) > 60 ? "haven't had it since " + fmtShort(idea.lastMade) : "last made " + fmtShort(idea.lastMade));
@@ -863,12 +885,13 @@
     return S.ideas.filter(function (i) {
       var n = lc(i.name);
       var dinner = !i.mealTypes || !i.mealTypes.length || i.mealTypes.indexOf("dinner") !== -1;
-      return dinner && !i.neverSuggest && !blocked[n] && !inWeek[n] && !inWeek["id:" + i.id] && !recent[n] &&
+      return dinner && !i.neverSuggest && !blocked[n] && !dislikedIn(i).length && !inWeek[n] && !inWeek["id:" + i.id] && !recent[n] &&
         skipped.indexOf(n) === -1 && !(i.lastMade && daysSince(i.lastMade) < 21);
     }).map(function (i) {
       var score = (i.favorite ? 4 : 0) + 3 * hits(freeUse, i.ingredients).length + 2 * hits(freeHave, i.ingredients).length -
         3 * conflictsFor(i.ingredients).length +
-        vibeScore(i, w.vibe) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
+        vibeScore(i, w.vibe + " " + ((S.deck && S.deck.direction) || "")) * (S.deck && S.deck.direction ? 2 : 1) +
+        (isToTry(i) && !i.timesMade ? 2 : 0) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
       return { idea: i, score: score };
     }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return savedCard(x.idea); });
   }
@@ -886,7 +909,9 @@
   }
 
   function startDeck() {
-    S.deck = { saved: rankSaved(), fresh: [], current: null, last: null, shown: {}, aiLoading: false, aiError: null, aiRounds: 0 };
+    S.deck = { saved: [], fresh: [], current: null, last: null, shown: {}, aiLoading: false, aiError: null, aiRounds: 0,
+      dealt: 0, steer: false, direction: "", passed: [] };
+    S.deck.saved = rankSaved();
     S.planMode = "deck";
     if (S.ai) fetchIdeas();
     nextCard();
@@ -899,6 +924,8 @@
     var q = quotas();
     d.current = null;
     if (q.need === 0) return;
+    // After a dozen ideas without filling the week, ask which way to go.
+    if (d.dealt >= STEER_AFTER) { d.steer = true; return; }
     var pickNew = q.newLeft > 0 && d.fresh.length && (q.savedLeft === 0 || d.last === "saved" || !d.saved.length);
     if (pickNew) d.current = d.fresh.shift();
     else if (q.savedLeft > 0 && d.saved.length) d.current = d.saved.shift();
@@ -906,6 +933,7 @@
     else if (!S.ai && d.saved.length) d.current = d.saved.shift();
     else if (S.ai && d.saved.length && !d.aiLoading && (d.aiRounds >= 3 || d.aiError)) d.current = d.saved.shift();
     if (d.current) {
+      d.dealt += 1;
       d.last = d.current.source === "Saved" ? "saved" : "new";
       d.shown[lc(d.current.name)] = true;
     }
@@ -935,6 +963,7 @@
         have: freeItems(w.have), useUp: freeItems(w.useUp), vibe: w.vibe, month: MONTHS[new Date().getMonth()],
         alreadyUsed: (w.useUp || []).concat(w.have || []).filter(function (x) { return used[lc(x)]; }),
         count: Math.min(8, Math.max(q.newLeft, 1) + 3),
+        dislikes: dislikes(), direction: d.direction, passed: d.direction ? d.passed.slice(-20) : [],
         exclude: Object.keys(exclude).slice(0, 120)
       }
     }).then(function (res) {
@@ -943,19 +972,50 @@
       (res.suggestions || []).forEach(function (s) {
         if (exclude[lc(s.name)] || d.shown[lc(s.name)]) return;
         if (d.fresh.some(function (c) { return lc(c.name) === lc(s.name); })) return;
+        if (dislikedIn(s).length) return;
         d.fresh.push(aiCard(s));
       });
       d.fresh.sort(function (a, b) { return a.conflicts.length - b.conflicts.length; });
-      if (!d.current) nextCard();
+      if (!d.current && !d.steer) nextCard();
       render();
     }).catch(function (err) {
       if (S.deck !== d) return;
       d.aiLoading = false;
       if (err && err.passcode) { askPasscode(); return; }
       d.aiError = err.message || "Couldn't get new ideas.";
-      if (!d.current) nextCard();
+      if (!d.current && !d.steer) nextCard();
       render();
     });
+  }
+
+  function steer(direction) {
+    var d = S.deck;
+    d.steer = false;
+    d.dealt = 0;
+    if (direction) d.direction = direction;
+    if (direction) {
+      if (d.current) { d.passed.push(d.current.name); d.current = null; }
+      d.fresh = [];
+      d.aiRounds = 0;
+      d.saved = rankSaved().filter(function (c) { return !d.shown[lc(c.name)]; });
+      if (S.ai) fetchIdeas();
+    }
+    if (!d.current) nextCard();
+    render();
+  }
+
+  function addDislike(item) {
+    var w = S.week;
+    w.dislikes = uniq(dislikes().concat([item]));
+    saveWeekNow();
+    var d = S.deck;
+    if (d) {
+      d.saved = d.saved.filter(function (c) { return !dislikedIn(c).length; });
+      d.fresh = d.fresh.filter(function (c) { return !dislikedIn(c).length; });
+      if (d.current && dislikedIn(d.current).length) { d.passed.push(d.current.name); nextCard(); }
+    }
+    toast("Noted — no more " + item.toLowerCase() + ".");
+    render();
   }
 
   function mealPayload(c) {
@@ -982,6 +1042,13 @@
       });
       if (quotas().need === 0) toast("That's 5! Your week is set.");
       refreshDeck();
+    } else if (choice === "later") {
+      var meal = mealPayload(c);
+      var sk = load(skippedKey(), []);
+      sk.push(lc(c.name));
+      save(skippedKey(), sk);
+      act("saveIdea", { meal: meal }).catch(function () {});
+      toast("Saved to your list" + (S.remote ? " in Notion" : "") + " to try another week");
     } else if (choice === "skip") {
       var skipped = load(skippedKey(), []);
       skipped.push(lc(c.name));
@@ -991,6 +1058,7 @@
       act("block", { weekOf: S.weekOf, meal: mealPayload(c) }).catch(function () {});
       toast("Got it — we won't suggest " + c.name + " again.");
     }
+    if (choice !== "yes") d.passed.push(c.name);
     nextCard();
     render();
   }
@@ -1101,6 +1169,10 @@
           ? '<div class="row"><span class="stepper"><button data-saved-step="-1">−</button><b>' + w.savedPerWeek + '</b><button data-saved-step="1">+</button></span>' +
             '<span class="small">from your saved meals, ' + (TOTAL - w.savedPerWeek) + " new ideas</span></div>"
           : '<p class="small muted">All 5 suggestions come from your saved meals until Claude is connected (see README).</p>') +
+        '<div class="section-label">Foods we don\'t like</div>' +
+        '<p class="hint" style="margin-top:-0.2rem">Never suggested, even as a small ingredient.</p>' +
+        '<div class="chips">' + (dislikes().length ? chipList(dislikes(), "use", "data-remove-dislike") : '<span class="small muted">Nothing yet</span>') + "</div>" +
+        '<form class="add-input" data-add="dislikes"><input name="item" placeholder="e.g. Beans" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
         '<div class="section-label">Staples we always have</div>' +
         '<p class="hint" style="margin-top:-0.2rem">These never go on the grocery list.</p>' +
         '<div class="chips">' + chipList(staples(), "", "data-remove-staple") + "</div>" +
@@ -1127,9 +1199,17 @@
       return '<div class="card empty"><div class="big">🎉</div><b>Your ' + TOTAL + ' dinners are set.</b><p class="small">The grocery list is ready too.</p>' +
         '<div class="row" style="justify-content:center;gap:0.6rem;margin-top:0.6rem"><button class="btn" data-goto="week">See this week</button><button class="btn ghost" data-goto="groceries">Groceries</button></div></div>';
     }
+    if (d.steer) {
+      return '<div class="card"><h2>Not feeling these?</h2><p class="hint">That\'s ' + STEER_AFTER + " ideas. Which direction should we go? " +
+        (S.ai ? "We'll look for different recipes." : "We'll reshuffle your list.") + "</p>" +
+        '<div class="chips">' + DIRECTIONS.map(function (x) { return '<button class="chip" data-steer="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
+        '<form class="add-input" data-add="direction"><input name="item" placeholder="Or say it your way, e.g. more like tacos" autocomplete="off"><button class="btn small">Go</button></form>' +
+        '<div style="margin-top:0.8rem"><button class="link-btn" data-act="keep-going">Keep going as is</button></div></div>';
+    }
     var c = d.current;
     var status = "";
     if (d.aiLoading) status = '<p class="small muted" style="text-align:center;margin:0.75rem 0 0">Claude is finding new recipes…</p>';
+    if (d.direction) status += '<p class="small muted" style="text-align:center;margin:0.5rem 0 0">Heading toward: <b>' + esc(d.direction) + "</b></p>";
     if (d.aiError) status = '<div class="banner error" style="margin-top:0.75rem">' + esc(d.aiError) + ' <button class="link-btn" data-act="retry-ai">Try again</button></div>';
 
     if (!c) {
@@ -1158,7 +1238,11 @@
       '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + balanceBadge(c.comp) + '<span class="spacer"></span><span class="small">' + recipeLink(c) + "</span></div>" +
       '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
       '<button data-decide="skip">Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
-      "</article></div>" + status;
+      '<div class="row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.3rem 1rem">' +
+        (c.source !== "Saved" ? '<button class="link-btn" data-decide="later">+ Save to our list for another week</button>' : "") +
+        '<button class="link-btn" data-act="dislike">This reminds me — we don\'t like…</button>' +
+        '<span class="spacer"></span><button class="link-btn" data-act="steer">Change direction</button>' +
+      "</div></article></div>" + status;
   }
 
   function cookFirstFor(e) {
@@ -1377,15 +1461,22 @@
     }
 
     var favs = S.ideas.filter(function (i) { return i.favorite && !i.neverSuggest; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var toTry = S.ideas.filter(function (i) { return isToTry(i) && !i.favorite && !i.timesMade && !i.neverSuggest; });
+    var tryHtml = toTry.length
+      ? '<div class="section-label">Saved to try</div><div class="card">' + toTry.map(function (i) {
+          return '<div class="h-item"><div class="main"><div class="name">' + esc(i.name) + '</div><div class="sub">' + (i.recipe ? recipeLink(i) : "Not made yet") + "</div></div>" +
+            addBtn("data-readd-idea", i.id, i.name) + "</div>";
+        }).join("") + "</div>"
+      : "";
     if (!favs.length) {
-      el.innerHTML = seg + '<div class="card empty"><div class="big">♡</div><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>";
+      el.innerHTML = seg + '<div class="card empty"><div class="big">♡</div><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>" + tryHtml;
       return;
     }
     el.innerHTML = seg + '<div class="card">' + favs.map(function (i) {
       return '<div class="h-item"><div class="main"><div class="name">' + esc(i.name) + "</div>" +
         '<div class="sub">' + (i.lastMade ? "Last made " + esc(fmtShort(i.lastMade)) : "Not made yet") + (i.timesMade ? " · made " + i.timesMade + "×" : "") + "</div></div>" +
         '<button class="heart on" data-unheart-idea="' + esc(i.id) + '">♥</button>' + addBtn("data-readd-idea", i.id, i.name) + "</div>";
-    }).join("") + "</div>";
+    }).join("") + "</div>" + tryHtml;
   }
 
   // =====================================================================
@@ -1505,6 +1596,9 @@
       return;
     }
     if (kind === "leftover") { saveLeftover($("sheetBody").getAttribute("data-entry"), val); return; }
+    if (kind === "direction") { steer(val); return; }
+    if (kind === "dislike") { closeSheet(); addDislike(val); return; }
+    if (kind === "dislikes") { addDislike(val); return; }
     if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
     else if (kind === "staples") S.week.staples = uniq(staples().concat([val]));
     else S.week[kind] = uniq(S.week[kind].concat([val]));
@@ -1557,6 +1651,9 @@
     }
     if (a("data-remove-have")) { w.have = w.have.filter(function (h) { return h !== a("data-remove-have"); }); saveWeekSoon(); render(); return; }
     if (a("data-remove-use")) { w.useUp = w.useUp.filter(function (h) { return h !== a("data-remove-use"); }); saveWeekSoon(); render(); return; }
+    if (a("data-remove-dislike")) { w.dislikes = dislikes().filter(function (h) { return h !== a("data-remove-dislike"); }); saveWeekSoon(); render(); return; }
+    if (a("data-steer")) { steer(a("data-steer")); return; }
+    if (a("data-dislike-pick")) { closeSheet(); addDislike(a("data-dislike-pick")); return; }
     if (a("data-remove-meat")) { w.meats = meats().filter(function (h) { return h !== a("data-remove-meat"); }); saveWeekSoon(); render(); return; }
     if (a("data-leftovers")) {
       var le = S.log.filter(function (x) { return x.id === a("data-leftovers"); })[0];
@@ -1645,6 +1742,15 @@
       case "retry": S.loading = true; S.error = null; start(); break;
       case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
       case "close-sheet": leftoverReq++; closeSheet(); break;
+      case "steer": S.deck.steer = true; render(); break;
+      case "keep-going": steer(""); break;
+      case "dislike":
+        var dc = S.deck && S.deck.current;
+        openSheet("<h2>What don't you like?</h2><p class=\"hint\">Tap it and we'll never suggest dinners with it again.</p>" +
+          '<div class="chips">' + (dc ? (dc.ingredients || []) : []).map(function (x) { return '<button class="chip" data-dislike-pick="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
+          '<form class="add-input" data-add="dislike"><input name="item" placeholder="Something else, e.g. Beans" autocomplete="off"><button class="btn small">Add</button></form>' +
+          '<button class="btn block ghost" style="margin-top:0.8rem" data-act="close-sheet">Cancel</button>');
+        break;
       case "edit-meats": S.editMeats = !S.editMeats; render(); break;
       case "reset-meats": w.meats = DEFAULT_MEATS.slice(); saveWeekSoon(); render(); break;
       case "recipes": S.weekView = "recipes"; loadRecipes(); render(); window.scrollTo(0, 0); break;
