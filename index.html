@@ -66,6 +66,31 @@
   .tonight .pick small { color: var(--muted); }
   .move-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
   .move-row span { flex: 1; }
+  /* ---------- app feel ---------- */
+  html { overscroll-behavior-y: none; }
+  body { -webkit-font-smoothing: antialiased; }
+  button, .chip, .tabbar { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  .card { border-color: transparent; box-shadow: 0 1px 2px rgba(31,29,26,0.06), 0 6px 18px rgba(31,29,26,0.07); }
+  .btn, .chip, .tonight .pick, .fab, .home-more { transition: transform 0.12s ease, background 0.12s ease; }
+  .btn:active, .chip:active, .tonight .pick:active, .fab:active, .home-more:active { transform: scale(0.97); }
+  .tab-view:not([hidden]) { animation: viewIn 0.22s ease-out; }
+  @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .tabbar button.on::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; background: var(--primary); }
+  .sheet { box-shadow: 0 -8px 30px rgba(31,29,26,0.18); max-height: 88vh; overflow-y: auto; }
+  .sheet::before { content: ""; display: block; width: 42px; height: 4px; border-radius: 2px; background: var(--border); margin: -0.4rem auto 0.9rem; }
+  .home-hello { margin: 0.4rem 0.2rem 1rem; }
+  .home-hello .date { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .home-hello h1 { margin: 0.1rem 0 0; font-size: 2rem; }
+  .fab {
+    position: fixed; z-index: 25; right: max(1rem, calc(50% - 320px + 1rem));
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1rem);
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 1rem;
+    padding: 0.85rem 1.2rem; border-radius: var(--radius); box-shadow: 0 6px 18px rgba(31,29,26,0.25);
+  }
+  .idea-form label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 0.8rem; }
+  .idea-form input { width: 100%; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-top: 0.3rem; font-weight: 400; }
+  .idea-form .btn { margin-top: 1.1rem; }
+  .try-link { display: block; width: 100%; text-align: center; padding: 0.4rem 0 1rem; color: var(--primary-dark); font-weight: 600; }
   .home-more { display: block; width: 100%; padding: 1rem; font-size: 1rem; border-style: dashed; }
   .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
   .week-switch button { width: 32px; height: 32px; border-radius: var(--radius-sm); font-size: 1.1rem; color: var(--primary-dark); }
@@ -1496,7 +1521,13 @@
     var open = addDays(later.length ? later[later.length - 1] : now, 7);
     if (weekEntries(open).length || open === addDays(now, 7)) open = addDays(open, 7);
     cards.push('<button class="btn ghost home-more" data-home-go="' + open + '|plan">+ Plan the week of ' + esc(fmtShort(open)) + "</button>");
-    $("tab-home").innerHTML = renderTonight() + cards.join("");
+    var hr = new Date().getHours();
+    var hello = '<div class="home-hello"><div class="date">' + esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })) + "</div>" +
+      "<h1>" + (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + "</h1></div>";
+    var tryCount = S.ideas.filter(function (i) { return isToTry(i) && !i.timesMade && !i.neverSuggest; }).length;
+    var tryLink = tryCount ? '<button class="try-link" data-act="see-to-try">' + tryCount + " idea" + (tryCount > 1 ? "s" : "") + " saved to try →</button>" : "";
+    $("tab-home").innerHTML = hello + renderTonight() + cards.join("") + tryLink +
+      '<div style="height:3.5rem"></div><button class="fab" data-act="add-idea">+ Idea</button>';
   }
   function goWeek(wk, tab) {
     S.tab = tab;
@@ -1917,12 +1948,13 @@
 
     var favs = S.ideas.filter(function (i) { return i.favorite && !i.neverSuggest; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     var toTry = S.ideas.filter(function (i) { return isToTry(i) && !i.favorite && !i.timesMade && !i.neverSuggest; });
-    var tryHtml = toTry.length
+    var fab = '<div style="height:3.5rem"></div><button class="fab" data-act="add-idea">+ Idea</button>';
+    var tryHtml = fab + (toTry.length
       ? '<div class="section-label">Saved to try</div><div class="card">' + toTry.map(function (i) {
           return '<div class="h-item"><div class="main"><div class="name">' + esc(i.name) + '</div><div class="sub">' + (i.recipe ? recipeLink(i) : "Not made yet") + "</div></div>" +
             addBtn("data-readd-idea", i.id, i.name) + "</div>";
         }).join("") + "</div>"
-      : "";
+      : '<div class="section-label">Saved to try</div><p class="small muted" style="padding:0 0.25rem">Nothing yet. Tap <b>+ Idea</b> to save something you want to try.</p>');
     if (!favs.length) {
       el.innerHTML = seg + '<div class="card empty"><div class="big">♡</div><b>No favorites yet.</b><p class="small">Heart a dinner you loved and it\'s saved' + (S.remote ? " to Notion" : "") + ".</p></div>" + tryHtml;
       return;
@@ -1940,6 +1972,32 @@
   function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
   function closeSheet() { $("sheet").hidden = true; }
   $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) { leftoverReq++; closeSheet(); } });
+
+  function addIdeaSheet() {
+    openSheet("<h2>Add a meal idea</h2>" +
+      '<p class="hint">Something to try another week. It goes on your list' + (S.remote ? " in Notion" : "") + ' as "To try" and comes up in your suggestions.</p>' +
+      '<form class="idea-form" data-add="idea">' +
+      '<label>What is it?<input type="text" name="item" placeholder="e.g. Chicken tortilla soup" autocomplete="off"></label>' +
+      '<label>Recipe link <span class="muted">(optional)</span><input type="text" inputmode="url" autocapitalize="off" name="link" placeholder="Paste a link" autocomplete="off"></label>' +
+      '<label>Main ingredients <span class="muted">(optional)</span><input type="text" name="ings" placeholder="e.g. chicken, black beans, corn" autocomplete="off"></label>' +
+      '<button class="btn block">Save to our list</button></form>' +
+      '<button class="btn block ghost" style="margin-top:0.6rem" data-act="close-sheet">Cancel</button>');
+    var inp = document.querySelector('form[data-add="idea"] input');
+    if (inp) inp.focus();
+  }
+  function saveNewIdea(form, name) {
+    var link = (form.querySelector("input[name=link]").value || "").trim();
+    if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    var ings = (form.querySelector("input[name=ings]").value || "").split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean)
+      .map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    if (S.ideas.some(function (i) { return lc(i.name) === lc(name); })) { closeSheet(); toast(name + " is already on your list"); return; }
+    closeSheet();
+    act("saveIdea", { meal: { name: name, recipe: link || null, ingredients: ings, comp: [], effort: "medium" } }).then(function () {
+      toast("Saved " + name + " to try");
+      render();
+    }).catch(function () {});
+  }
 
   function askRating(entry) {
     openSheet('<h2>How was ' + esc(entry.name) + "?</h2>" +
@@ -2098,6 +2156,7 @@
     if (kind === "side") { applySide(val); return; }
     if (kind === "dislike") { closeSheet(); addDislike(val); return; }
     if (kind === "dislikes") { addDislike(val); return; }
+    if (kind === "idea") { saveNewIdea(form, val); return; }
     if (kind === "tacoKind") { setTacoKind(val); return; }
     if (kind === "tacoItem") { var te = tacoEntry(); if (te) saveTaco(te, te.name, uniq(te.ingredients.concat([val]))); return; }
     if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
@@ -2329,6 +2388,8 @@
         if (lentry) askLeftovers(lentry, JSON.parse($("sheetBody").getAttribute("data-avoid") || "[]"));
         break;
       case "eating-out": eatingOut(); break;
+      case "add-idea": addIdeaSheet(); break;
+      case "see-to-try": S.tab = "history"; S.historyView = "favorites"; render(); window.scrollTo(0, 0); break;
       case "pantry-dismiss": save("mp:pantry-dismiss:" + S.weekOf, load("mp:pantry-dismiss:" + S.weekOf, []).concat(pantryLeft())); render(); break;
       case "carry-over":
         weekEntries(addDays(S.weekOf, -7)).filter(function (x) { return x.status === "Planned"; }).forEach(function (x) {
