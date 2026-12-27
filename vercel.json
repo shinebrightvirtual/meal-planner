@@ -1,6 +1,7 @@
 {
   "functions": {
     "api/suggest.js": { "maxDuration": 120 },
+    "api/recipe.js": { "maxDuration": 60 },
     "api/state.js": { "maxDuration": 30 }
   }
 }

@@ -149,6 +149,11 @@ async function provision() {
     if (!logId) logId = children[LOG_TITLE] || (await createLogDb(parentId, ideasId));
     if (!weeksId) weeksId = children[WEEKS_TITLE] || (await createWeeksDb(parentId));
   }
+  // Fields added after the first version of the app.
+  const weeksDb = await notion(`databases/${weeksId}`);
+  if (!weeksDb.properties.Meats) {
+    await notion(`databases/${weeksId}`, { method: "PATCH", body: { properties: { Meats: { rich_text: {} } } } });
+  }
   return { ideasId, logId, weeksId };
 }
 
@@ -230,6 +235,7 @@ async function createWeeksDb(parentId) {
         "Use Up": { rich_text: {} },
         Vibe: { rich_text: {} },
         Staples: { rich_text: {} },
+        Meats: { rich_text: {} },
         "Saved Per Week": { number: { format: "number" } }
       }
     }
@@ -290,6 +296,7 @@ function weekFromPage(page) {
     useUp: readList(p["Use Up"]),
     vibe: readText(p.Vibe),
     staples: readList(p.Staples),
+    meats: p.Meats ? readList(p.Meats) : [],
     savedPerWeek: p["Saved Per Week"] && p["Saved Per Week"].number != null ? p["Saved Per Week"].number : 2
   };
 }

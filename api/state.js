@@ -28,6 +28,7 @@ async function loadWeek(weeksId, weekOf) {
     useUp: [],
     vibe: "",
     staples: prev ? prev.staples : null,
+    meats: prev ? prev.meats : [],
     savedPerWeek: prev ? prev.savedPerWeek : 2
   };
 }
@@ -78,6 +79,7 @@ const actions = {
       "Use Up": N.list(b.useUp),
       Vibe: N.text(b.vibe),
       Staples: N.list(b.staples),
+      Meats: N.list(b.meats),
       "Saved Per Week": { number: Number.isFinite(+b.savedPerWeek) ? +b.savedPerWeek : 2 }
     };
     const rows = await N.queryAll(db.weeksId, { filter: { property: "Week Of", date: { equals: b.weekOf } } });
@@ -157,6 +159,12 @@ const actions = {
     const idea = await createIdeaFromEntry(db, before, before.status === "Cooked" ? before.cookedOn : null);
     const entry = N.entryFromPage(await updatePage(b.entryId, { "Meal Idea": { relation: [{ id: idea.id }] } }));
     return { entry, idea };
+  },
+
+  // Save the leftover plan picked after cooking a dinner.
+  async setLeftover(db, b) {
+    const page = await updatePage(b.entryId, { "Leftover Idea": N.text(String(b.idea || "").slice(0, 400)) });
+    return { entry: N.entryFromPage(page) };
   },
 
   async favoriteIdea(db, b) {

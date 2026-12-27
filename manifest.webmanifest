@@ -4,8 +4,8 @@
   "description": "Pick five dinners a week by saying yes or no, with leftovers and a grocery list.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf6ef",
-  "theme_color": "#2f6f4f",
+  "background_color": "#e9e4dc",
+  "theme_color": "#2f4a3f",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },

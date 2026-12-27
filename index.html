@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f6f4f">
+<meta name="theme-color" content="#2f4a3f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,23 +14,24 @@
 <title>Dinner Plan</title>
 <style>
   :root {
-    --bg: #faf6ef;
-    --card: #ffffff;
-    --ink: #2b2620;
-    --muted: #8a8074;
-    --primary: #2f6f4f;
-    --primary-dark: #234f39;
-    --primary-light: #e5f0ea;
-    --accent: #d97a4d;
-    --accent-light: #fdece1;
-    --warn: #a8541f;
-    --warn-bg: #fbe9de;
-    --heart: #d0466a;
-    --border: #e8e0d3;
-    --shadow: 0 2px 10px rgba(43,38,32,0.07);
-    --shadow-lg: 0 10px 30px rgba(43,38,32,0.12);
-    --radius: 16px;
-    --radius-sm: 10px;
+    --bg: #e9e4dc;
+    --card: #f8f6f2;
+    --ink: #1f1d1a;
+    --muted: #6b645b;
+    --primary: #2f4a3f;
+    --primary-dark: #1e3129;
+    --primary-light: #dce3dc;
+    --accent: #8a4b33;
+    --accent-light: #eedfd6;
+    --warn: #7d3b1f;
+    --warn-bg: #efdfd5;
+    --heart: #7a2d3f;
+    --border: #d3cbbf;
+    --line: #e2dcd2;
+    --shadow: 0 1px 2px rgba(31,29,26,0.08);
+    --shadow-lg: 0 4px 14px rgba(31,29,26,0.12);
+    --radius: 4px;
+    --radius-sm: 3px;
     --tabbar-h: 64px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -50,7 +51,7 @@
   /* ---------- app bar ---------- */
   .appbar {
     position: sticky; top: 0; z-index: 20;
-    background: rgba(250,246,239,0.94);
+    background: rgba(233,228,220,0.96);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
@@ -59,7 +60,7 @@
   .appbar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
   .appbar h1 { margin: 0; font-size: 1.25rem; }
   .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-  .week-switch button { width: 32px; height: 32px; border-radius: 50%; font-size: 1.1rem; color: var(--primary-dark); }
+  .week-switch button { width: 32px; height: 32px; border-radius: var(--radius-sm); font-size: 1.1rem; color: var(--primary-dark); }
   .week-switch button:active { background: var(--primary-light); }
   .week-label { min-width: 7.5rem; text-align: center; font-weight: 600; color: var(--ink); }
   .sync-dot { font-size: 0.7rem; color: var(--muted); text-align: right; }
@@ -82,7 +83,7 @@
   .row { display: flex; gap: 0.5rem; align-items: center; }
   .spacer { flex: 1; }
   .btn {
-    border-radius: 999px; padding: 0.7rem 1.2rem; font-weight: 600;
+    border-radius: var(--radius-sm); padding: 0.7rem 1.2rem; font-weight: 600;
     background: var(--primary); color: #fff; border: 1px solid var(--primary);
   }
   .btn:active { background: var(--primary-dark); }
@@ -96,14 +97,14 @@
   .chip {
     display: inline-flex; align-items: center; gap: 0.3rem;
     border: 1px solid var(--border); background: var(--bg);
-    padding: 0.4rem 0.75rem; border-radius: 999px; font-size: 0.88rem;
+    padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.88rem;
   }
   .chip.on { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
-  .chip.use { background: var(--accent-light); border-color: var(--accent); color: #7a3d1c; font-weight: 600; }
+  .chip.use { background: var(--accent-light); border-color: var(--accent); color: #5e2f1d; font-weight: 600; }
   .chip .x { font-size: 1rem; line-height: 1; opacity: 0.6; margin-left: 0.1rem; }
   .add-input { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
   .add-input input {
-    flex: 1; min-width: 0; padding: 0.55rem 0.8rem; border-radius: 999px;
+    flex: 1; min-width: 0; padding: 0.55rem 0.8rem; border-radius: var(--radius-sm);
     border: 1px solid var(--border); background: var(--card);
   }
   textarea {
@@ -113,36 +114,40 @@
   input:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
   .section-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.9rem 0 0.45rem; font-weight: 600; }
 
-  .badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; white-space: nowrap; }
-  .badge.fav { background: #fde4ea; color: var(--heart); }
-  .badge.saved { background: #eee7f6; color: #56408a; }
-  .badge.new { background: var(--accent-light); color: #8a4a26; }
+  .badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: var(--radius-sm); white-space: nowrap; }
+  .badge.fav { background: #eadbdf; color: var(--heart); }
+  .badge.saved { background: #e1dce6; color: #45395a; }
+  .badge.new { background: var(--accent-light); color: #5e2f1d; }
   .badge.balanced { background: var(--primary-light); color: var(--primary); }
   .badge.missing { background: var(--warn-bg); color: var(--warn); font-weight: 500; }
   .stamp {
     display: inline-block; font-family: Georgia, serif; font-size: 0.72rem; letter-spacing: 0.05em;
     text-transform: uppercase; padding: 0.12rem 0.5rem; border: 1.5px solid currentColor;
-    border-radius: 6px; transform: rotate(-2deg);
+    border-radius: 2px;
   }
   .stamp.easy { color: var(--primary); }
-  .stamp.medium { color: #a06d12; }
-  .stamp.hard { color: #a03a3a; }
+  .stamp.medium { color: #74561b; }
+  .stamp.hard { color: #7d2e2e; }
   .cook-first {
-    display: flex; gap: 0.4rem; align-items: flex-start; background: var(--accent-light); color: #7a3d1c;
+    display: flex; gap: 0.4rem; align-items: flex-start; background: var(--accent-light); color: #5e2f1d;
     border-radius: var(--radius-sm); padding: 0.45rem 0.65rem; font-size: 0.83rem; font-weight: 600; margin-top: 0.6rem;
   }
   .leftover {
     margin-top: 0.6rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm);
-    border: 1px dashed #c9bfae; font-size: 0.86rem; background: var(--bg);
+    border-left: 3px solid var(--primary); font-size: 0.86rem; background: var(--primary-light);
   }
   .leftover strong { color: var(--primary-dark); }
+  .conflict {
+    margin-top: 0.6rem; padding: 0.45rem 0.65rem; border-radius: var(--radius-sm); font-size: 0.83rem;
+    background: #ebe3cf; color: #4f3f14; border-left: 3px solid #8a6d2b;
+  }
   .muted { color: var(--muted); }
   .small { font-size: 0.82rem; }
 
   /* ---------- deck ---------- */
   .progress { display: flex; align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.9rem; }
   .dots { display: flex; gap: 0.35rem; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--primary); }
+  .dot { width: 12px; height: 12px; border-radius: 1px; border: 2px solid var(--primary); }
   .dot.on { background: var(--primary); }
   .deck-wrap { position: relative; }
   .deck-wrap::before, .deck-wrap::after {
@@ -162,7 +167,7 @@
   .suggestion .why { margin: 0 0 0.4rem; font-size: 0.93rem; }
   .uses { margin-top: 0.5rem; }
   .decide { display: grid; grid-template-columns: auto 1fr 1.25fr; gap: 0.5rem; margin-top: 1rem; }
-  .decide button { border-radius: 999px; padding: 0.8rem 0.6rem; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
+  .decide button { border-radius: var(--radius-sm); padding: 0.8rem 0.6rem; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
   .decide .never { color: var(--muted); font-size: 0.8rem; padding: 0.8rem 0.85rem; }
   .decide .yes { background: var(--primary); color: #fff; border-color: var(--primary); }
   .decide .yes:active { background: var(--primary-dark); }
@@ -182,34 +187,34 @@
   .meal-item h3 { margin: 0; font-size: 1.15rem; flex: 1; }
   .meal-item .meta { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem; }
   .meal-item.cooked { opacity: 0.72; }
-  .meal-item.cooked h3 { text-decoration: line-through; text-decoration-color: rgba(43,38,32,0.35); }
-  .heart { font-size: 1.35rem; line-height: 1; padding: 0.1rem 0.2rem; color: #c9bfae; }
+  .meal-item.cooked h3 { text-decoration: line-through; text-decoration-color: rgba(31,29,26,0.35); }
+  .heart { font-size: 1.35rem; line-height: 1; padding: 0.1rem 0.2rem; color: #a39a8d; }
   .heart.on { color: var(--heart); }
   .icon-btn { color: var(--muted); font-size: 1.1rem; padding: 0.1rem 0.3rem; }
   .meal-actions { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.8rem; flex-wrap: wrap; }
   .cooked-note { font-size: 0.85rem; color: var(--primary-dark); font-weight: 600; }
   .banner {
-    background: #fff8e8; border: 1px solid #f0dca8; border-radius: var(--radius-sm);
+    background: #efe7d6; border: 1px solid #cdbd98; border-radius: var(--radius-sm);
     padding: 0.75rem 0.9rem; font-size: 0.88rem; margin-bottom: 1rem;
   }
-  .banner.error { background: var(--warn-bg); border-color: #f0c2a5; color: #6b2f10; }
+  .banner.error { background: var(--warn-bg); border-color: #d2b19e; color: #5a2a12; }
   .empty { text-align: center; padding: 1.5rem 1rem; color: var(--muted); }
   .empty .big { font-size: 2rem; margin-bottom: 0.3rem; }
 
   /* ---------- groceries ---------- */
   .g-group h3 { margin: 0.4rem 0 0.35rem; font-size: 0.95rem; color: var(--primary-dark); }
   .g-group ul { list-style: none; margin: 0 0 0.6rem; padding: 0; }
-  .g-group li label { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid #f1ebe0; cursor: pointer; }
+  .g-group li label { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   .g-group li:last-child label { border-bottom: none; }
   .g-group input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--primary); margin-top: 0.05rem; flex-shrink: 0; }
   .g-group .for { display: block; font-size: 0.75rem; color: var(--muted); }
   .g-group label:has(input:checked) .name { text-decoration: line-through; color: var(--muted); }
 
   /* ---------- history ---------- */
-  .segmented { display: grid; grid-template-columns: 1fr 1fr; background: #efe8dc; border-radius: 999px; padding: 3px; margin-bottom: 1rem; }
-  .segmented button { border-radius: 999px; padding: 0.5rem; font-weight: 600; color: var(--muted); }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; background: #ddd6ca; border-radius: var(--radius-sm); padding: 3px; margin-bottom: 1rem; }
+  .segmented button { border-radius: var(--radius-sm); padding: 0.5rem; font-weight: 600; color: var(--muted); }
   .segmented button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
-  .h-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0; border-bottom: 1px solid #f1ebe0; }
+  .h-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
   .h-item:last-child { border-bottom: none; }
   .h-item .main { flex: 1; min-width: 0; }
   .h-item .name { font-weight: 600; }
@@ -218,7 +223,7 @@
   /* ---------- tab bar ---------- */
   .tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-    background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: rgba(248,246,242,0.97); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -228,16 +233,16 @@
   .tabbar button.on { color: var(--primary); font-weight: 600; }
   .tab-count {
     position: absolute; top: 8px; left: calc(50% + 6px); background: var(--accent); color: #fff;
-    font-size: 0.62rem; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; padding: 0 4px;
+    font-size: 0.62rem; font-weight: 700; min-width: 16px; height: 16px; border-radius: 2px; padding: 0 4px;
     display: flex; align-items: center; justify-content: center;
   }
   .tab-count[hidden] { display: none; }
 
   /* ---------- sheet / toast ---------- */
-  .sheet-backdrop { position: fixed; inset: 0; background: rgba(43,38,32,0.35); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(31,29,26,0.35); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
   .sheet-backdrop[hidden] { display: none; }
   .sheet {
-    background: var(--card); width: 100%; max-width: 640px; border-radius: 20px 20px 0 0;
+    background: var(--card); width: 100%; max-width: 640px; border-radius: var(--radius) var(--radius) 0 0;
     padding: 1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)); animation: up 0.2s ease-out;
   }
   @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -249,15 +254,41 @@
   .toast {
     position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
     bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 0.75rem);
-    background: var(--ink); color: #fff; padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.88rem;
+    background: var(--ink); color: #fff; padding: 0.6rem 1rem; border-radius: var(--radius-sm); font-size: 0.88rem;
     box-shadow: var(--shadow-lg); max-width: calc(100% - 2rem);
   }
   .toast[hidden] { display: none; }
   details.settings summary { cursor: pointer; font-weight: 600; color: var(--primary-dark); font-size: 0.9rem; list-style: none; }
   details.settings summary::-webkit-details-marker { display: none; }
   .stepper { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .stepper button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); font-size: 1.1rem; }
+  .stepper button { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card); font-size: 1.1rem; }
   .stepper b { min-width: 1.2rem; text-align: center; }
+  .chip small { font-weight: 400; opacity: 0.8; }
+  .chip.edit { padding-right: 0.45rem; }
+
+  /* ---------- recipes / print ---------- */
+  .r-pick label { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+  .r-pick label:last-child { border-bottom: none; }
+  .r-pick input { width: 20px; height: 20px; accent-color: var(--primary); }
+  .recipe { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.2rem; margin-bottom: 1rem; }
+  .recipe h2 { margin: 0 0 0.2rem; font-size: 1.3rem; }
+  .recipe .r-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.7rem; }
+  .recipe h4 { margin: 0.8rem 0 0.35rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary-dark); }
+  .recipe ul { margin: 0; padding-left: 1.1rem; columns: 2; column-gap: 1.5rem; font-size: 0.9rem; }
+  .recipe ul li { break-inside: avoid; margin-bottom: 0.15rem; }
+  .recipe ol { margin: 0; padding-left: 1.3rem; font-size: 0.92rem; }
+  .recipe ol li { margin-bottom: 0.45rem; }
+  .recipe .r-note { font-size: 0.8rem; color: var(--muted); margin-top: 0.7rem; }
+  @media (max-width: 480px) { .recipe ul { columns: 1; } }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .appbar, .tabbar, #globalBanner, .no-print, .toast, .sheet-backdrop { display: none !important; }
+    main { max-width: none; padding: 0; }
+    .recipe { border: none; padding: 0 0 1rem; margin: 0 0 1.5rem; break-inside: avoid-page; page-break-after: always; background: #fff; }
+    .recipe:last-child { page-break-after: auto; }
+    .recipe ul { columns: 2; }
+    a { color: inherit; text-decoration: none; }
+  }
 </style>
 </head>
 <body>
@@ -315,7 +346,7 @@
   // =====================================================================
   // Data
   // =====================================================================
-  var PROTEINS = ["Chicken breast", "Chicken thighs", "Ground beef", "Steak", "Pork chops", "Pork tenderloin",
+  var DEFAULT_MEATS = ["Chicken breast", "Chicken thighs", "Ground beef", "Steak", "Pork chops", "Pork tenderloin",
     "Sausage", "Ground turkey", "Bacon", "Ham", "Salmon", "Shrimp", "White fish", "Tofu"];
   var VIBE_CHIPS = ["Soup weather 🍲", "Comfort food", "Light & fresh", "Quick & easy", "Try something new", "Grill night", "Budget week"];
   var DEFAULT_STAPLES = ["Salt", "Pepper", "Olive oil", "Butter", "Garlic", "Flour", "Sugar", "Spices"];
@@ -541,7 +572,7 @@
       if (!week) {
         var keys = Object.keys(d.weeks).sort();
         var prev = keys.length ? d.weeks[keys[keys.length - 1]] : null;
-        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, savedPerWeek: prev ? prev.savedPerWeek : 2 };
+        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, meats: prev ? prev.meats || [] : [], savedPerWeek: prev ? prev.savedPerWeek : 2 };
       }
       return Promise.resolve({ configured: false, ideas: d.ideas, log: d.log, week: week });
     },
@@ -560,7 +591,7 @@
         return idea;
       };
       if (action === "saveWeek") {
-        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, savedPerWeek: b.savedPerWeek };
+        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], savedPerWeek: b.savedPerWeek };
         res.week = d.weeks[b.weekOf];
       } else if (action === "addToWeek") {
         var e = Object.assign({}, b.meal, { id: uid("local-entry"), weekOf: b.weekOf, status: "Planned", cookedOn: null, rating: null });
@@ -596,6 +627,8 @@
         if (fe.ideaId) { var fi = find(d.ideas, fe.ideaId); if (fi) { fi.favorite = Boolean(b.value); res.idea = fi; } }
         else if (b.value) { res.idea = makeIdea(fe, fe.status === "Cooked" ? fe.cookedOn : null); fe.ideaId = res.idea.id; }
         res.entry = fe;
+      } else if (action === "setLeftover") {
+        var le = find(d.log, b.entryId); le.leftoverIdea = b.idea || ""; res.entry = le;
       } else if (action === "favoriteIdea") {
         var fav = find(d.ideas, b.ideaId); fav.favorite = Boolean(b.value); res.idea = fav;
       }
@@ -618,6 +651,9 @@
     tab: "plan",
     planMode: "inputs",
     historyView: "cooked",
+    weekView: "list",
+    editMeats: false,
+    recipes: {},
     deck: null,
     loading: true,
     error: null
@@ -630,6 +666,7 @@
   }
   function ideaById(id) { return S.ideas.filter(function (i) { return i.id === id; })[0]; }
   function staples() { return S.week && S.week.staples ? S.week.staples : DEFAULT_STAPLES; }
+  function meats() { return S.week && S.week.meats && S.week.meats.length ? S.week.meats : DEFAULT_MEATS; }
   function skippedKey() { return "mp:skipped:" + S.weekOf; }
 
   function applyResult(res) {
@@ -716,7 +753,7 @@
     clearTimeout(saveTimer);
     saveTimer = null;
     var w = S.week;
-    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, savedPerWeek: w.savedPerWeek })
+    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], savedPerWeek: w.savedPerWeek })
       .catch(function () {});
   }
   function saveWeekSoon() {
@@ -754,18 +791,33 @@
     return score;
   }
 
-  function leftoverFor(name) {
-    var key = lc(name);
-    if (S.deck && S.deck.leftovers[key]) return S.deck.leftovers[key];
-    if (FALLBACK_LEFTOVERS[key]) return FALLBACK_LEFTOVERS[key];
-    return null;
+  // Things on hand are usually enough for one dinner. Once a picked dinner uses one,
+  // it's "spoken for", so later suggestions don't count on it.
+  function spokenFor() {
+    var w = S.week, out = {};
+    var home = (w.useUp || []).concat(w.have || []);
+    weekEntries().slice().reverse().forEach(function (e) {
+      hits(home, e.ingredients).forEach(function (item) {
+        if (!out[lc(item)]) out[lc(item)] = e.name;
+      });
+    });
+    return out;
+  }
+  function freeItems(list) {
+    var used = spokenFor();
+    return (list || []).filter(function (x) { return !used[lc(x)]; });
+  }
+  function conflictsFor(ingredients) {
+    var used = spokenFor();
+    var home = (S.week.useUp || []).concat(S.week.have || []);
+    return hits(home, ingredients).filter(function (x) { return used[lc(x)]; })
+      .map(function (x) { return { item: x, by: used[lc(x)] }; });
   }
 
   function savedCard(idea) {
     var w = S.week;
-    var useHits = hits(w.useUp, idea.ingredients);
-    var haveHits = hits(w.have, idea.ingredients);
-    var lo = idea.leftoverIdea ? { idea: idea.leftoverIdea, extraIngredients: idea.leftoverIngredients || [] } : leftoverFor(idea.name);
+    var useHits = hits(freeItems(w.useUp), idea.ingredients);
+    var haveHits = hits(freeItems(w.have), idea.ingredients);
     var why = [idea.favorite ? "One of your favorites" : "From your saved meals"];
     if (useHits.length) why.push("uses up your " + useHits.join(" & ").toLowerCase());
     else if (haveHits.length) why.push("uses the " + haveHits.join(" & ").toLowerCase() + " you have");
@@ -774,20 +826,30 @@
       key: "saved:" + idea.id, source: "Saved", ideaId: idea.id, favorite: idea.favorite,
       name: idea.name, why: why.join(" · ") + ".", effort: idea.effort, comp: idea.comp,
       ingredients: idea.ingredients, uses: uniq(useHits.concat(haveHits)), useUpHits: useHits,
-      recipe: idea.recipe, leftoverIdea: lo ? lo.idea : "", leftoverIngredients: lo ? lo.extraIngredients : [],
-      needsLeftover: !lo
+      conflicts: conflictsFor(idea.ingredients), recipe: idea.recipe
     };
   }
 
   function aiCard(s) {
     var w = S.week;
-    var useHits = uniq(hits(w.useUp, s.ingredients).concat(hits(w.useUp, s.uses)));
+    var all = (s.ingredients || []).concat(s.uses || []);
+    var useHits = uniq(hits(freeItems(w.useUp), all));
     return {
-      key: "new:" + lc(s.name), source: "New idea", ideaId: null, favorite: false,
+      key: "new:" + lc(s.name), source: "New idea", ideaId: null, favorite: false, raw: s,
       name: s.name, why: s.why, effort: s.effort, comp: s.comp, ingredients: s.ingredients,
-      uses: uniq((s.uses || []).concat(hits(w.have, s.ingredients))), useUpHits: useHits,
-      recipe: s.recipe, recipeSource: s.recipeSource, leftoverIdea: s.leftoverIdea, leftoverIngredients: s.leftoverIngredients
+      uses: uniq(useHits.concat(hits(freeItems(w.have), all))), useUpHits: useHits,
+      conflicts: conflictsFor(all), recipe: s.recipe, recipeSource: s.recipeSource
     };
+  }
+
+  // After a yes, re-check what's still on hand and push ideas that would need a second
+  // head of broccoli (or pack of beef) to the back of the line.
+  function refreshDeck() {
+    var d = S.deck;
+    if (!d) return;
+    d.saved = rankSaved().filter(function (c) { return !d.shown[lc(c.name)]; });
+    d.fresh = d.fresh.map(function (c) { return aiCard(c.raw); });
+    d.fresh.sort(function (a, b) { return a.conflicts.length - b.conflicts.length; });
   }
 
   function rankSaved() {
@@ -797,13 +859,15 @@
     weekEntries().forEach(function (e) { inWeek[lc(e.name)] = true; if (e.ideaId) inWeek["id:" + e.ideaId] = true; });
     var skipped = load(skippedKey(), []);
     var w = S.week;
+    var freeUse = freeItems(w.useUp), freeHave = freeItems(w.have);
     return S.ideas.filter(function (i) {
       var n = lc(i.name);
       var dinner = !i.mealTypes || !i.mealTypes.length || i.mealTypes.indexOf("dinner") !== -1;
       return dinner && !i.neverSuggest && !blocked[n] && !inWeek[n] && !inWeek["id:" + i.id] && !recent[n] &&
         skipped.indexOf(n) === -1 && !(i.lastMade && daysSince(i.lastMade) < 21);
     }).map(function (i) {
-      var score = (i.favorite ? 4 : 0) + 3 * hits(w.useUp, i.ingredients).length + 2 * hits(w.have, i.ingredients).length +
+      var score = (i.favorite ? 4 : 0) + 3 * hits(freeUse, i.ingredients).length + 2 * hits(freeHave, i.ingredients).length -
+        3 * conflictsFor(i.ingredients).length +
         vibeScore(i, w.vibe) + (i.lastMade ? Math.min(daysSince(i.lastMade) / 30, 3) : 1.5) + Math.random() * 1.5;
       return { idea: i, score: score };
     }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return savedCard(x.idea); });
@@ -822,7 +886,7 @@
   }
 
   function startDeck() {
-    S.deck = { saved: rankSaved(), fresh: [], current: null, last: null, shown: {}, leftovers: {}, aiLoading: false, aiError: null, aiRounds: 0 };
+    S.deck = { saved: rankSaved(), fresh: [], current: null, last: null, shown: {}, aiLoading: false, aiError: null, aiRounds: 0 };
     S.planMode = "deck";
     if (S.ai) fetchIdeas();
     nextCard();
@@ -859,8 +923,7 @@
     weekEntries().forEach(function (e) { exclude[lc(e.name)] = true; });
     load(skippedKey(), []).forEach(function (n) { exclude[n] = true; });
     S.ideas.forEach(function (i) { exclude[lc(i.name)] = true; });
-    var needLeftovers = d.saved.concat(d.current ? [d.current] : []).filter(function (c) { return c.needsLeftover; })
-      .slice(0, 6).map(function (c) { return c.name; });
+    var used = spokenFor();
 
     d.aiLoading = true;
     d.aiError = null;
@@ -869,23 +932,20 @@
     api("/api/suggest", {
       method: "POST",
       body: {
-        have: w.have, useUp: w.useUp, vibe: w.vibe, month: MONTHS[new Date().getMonth()],
+        have: freeItems(w.have), useUp: freeItems(w.useUp), vibe: w.vibe, month: MONTHS[new Date().getMonth()],
+        alreadyUsed: (w.useUp || []).concat(w.have || []).filter(function (x) { return used[lc(x)]; }),
         count: Math.min(8, Math.max(q.newLeft, 1) + 3),
-        exclude: Object.keys(exclude).slice(0, 120), needLeftovers: needLeftovers
+        exclude: Object.keys(exclude).slice(0, 120)
       }
     }).then(function (res) {
       if (S.deck !== d) return;
       d.aiLoading = false;
-      Object.keys(res.leftovers || {}).forEach(function (name) {
-        d.leftovers[lc(name)] = res.leftovers[name];
-      });
-      d.saved.forEach(fillLeftover);
-      if (d.current) fillLeftover(d.current);
       (res.suggestions || []).forEach(function (s) {
         if (exclude[lc(s.name)] || d.shown[lc(s.name)]) return;
         if (d.fresh.some(function (c) { return lc(c.name) === lc(s.name); })) return;
         d.fresh.push(aiCard(s));
       });
+      d.fresh.sort(function (a, b) { return a.conflicts.length - b.conflicts.length; });
       if (!d.current) nextCard();
       render();
     }).catch(function (err) {
@@ -898,16 +958,10 @@
     });
   }
 
-  function fillLeftover(card) {
-    if (!card.needsLeftover) return;
-    var lo = leftoverFor(card.name);
-    if (lo) { card.leftoverIdea = lo.idea; card.leftoverIngredients = lo.extraIngredients || []; card.needsLeftover = false; }
-  }
-
   function mealPayload(c) {
     return {
-      name: c.name, ingredients: c.ingredients || [], leftoverIdea: c.leftoverIdea || "",
-      leftoverIngredients: c.leftoverIngredients || [], why: c.why || "", recipe: c.recipe || null,
+      name: c.name, ingredients: c.ingredients || [], leftoverIdea: "",
+      leftoverIngredients: [], why: c.why || "", recipe: c.recipe || null,
       effort: c.effort || "medium", comp: c.comp || [], source: c.source, ideaId: c.ideaId || null
     };
   }
@@ -927,6 +981,7 @@
         render();
       });
       if (quotas().need === 0) toast("That's 5! Your week is set.");
+      refreshDeck();
     } else if (choice === "skip") {
       var skipped = load(skippedKey(), []);
       skipped.push(lc(c.name));
@@ -994,10 +1049,22 @@
       return;
     }
 
-    var customHave = w.have.filter(function (h) { return !PROTEINS.some(function (p) { return lc(p) === lc(h); }); });
-    var proteinChips = PROTEINS.map(function (p) {
-      var on = w.have.some(function (h) { return lc(h) === lc(p); });
-      return '<button class="chip' + (on ? " on" : "") + '" data-toggle-have="' + esc(p) + '">' + (on ? "✓ " : "") + esc(p) + "</button>";
+    var used = spokenFor();
+    var forWhat = function (item) { return used[lc(item)] ? " <small>→ " + esc(used[lc(item)]) + "</small>" : ""; };
+    var customHave = w.have.filter(function (h) { return !meats().some(function (p) { return lc(p) === lc(h); }); });
+    var proteinChips = S.editMeats
+      ? meats().map(function (p) {
+          return '<span class="chip edit">' + esc(p) + ' <button class="x" data-remove-meat="' + esc(p) + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
+        }).join("")
+      : meats().map(function (p) {
+          var on = w.have.some(function (h) { return lc(h) === lc(p); });
+          return '<button class="chip' + (on ? " on" : "") + '" data-toggle-have="' + esc(p) + '">' + (on ? "✓ " : "") + esc(p) + (on ? forWhat(p) : "") + "</button>";
+        }).join("");
+    var haveCustom = customHave.map(function (item) {
+      return '<span class="chip on">' + esc(item) + forWhat(item) + ' <button class="x" data-remove-have="' + esc(item) + '" aria-label="Remove">×</button></span>';
+    }).join("");
+    var useChips = w.useUp.map(function (item) {
+      return '<span class="chip use">' + esc(item) + forWhat(item) + ' <button class="x" data-remove-use="' + esc(item) + '" aria-label="Remove">×</button></span>';
     }).join("");
 
     el.innerHTML =
@@ -1006,13 +1073,18 @@
         ? '<div class="banner">You\'ve got your ' + TOTAL + ' dinners for this week. <button class="link-btn" data-goto="week">See them →</button></div>'
         : "") +
       '<div class="card">' +
-        "<h2>What do we have?</h2>" +
-        '<p class="hint">Tap any meat or protein you have at home.</p>' +
-        '<div class="chips">' + proteinChips + chipList(customHave, "on", "data-remove-have") + "</div>" +
-        '<form class="add-input" data-add="have"><input name="item" placeholder="Something else we have…" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+        '<div class="row"><h2>What do we have?</h2><span class="spacer"></span><button class="link-btn" data-act="edit-meats">' + (S.editMeats ? "Done" : "Edit list") + "</button></div>" +
+        (S.editMeats
+          ? '<p class="hint">The meats you usually keep around. Remove ones you never buy, add ones you do.</p>' +
+            '<div class="chips">' + proteinChips + "</div>" +
+            '<form class="add-input" data-add="meats"><input name="item" placeholder="Add a meat, e.g. Chicken tenders" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+            '<div style="margin-top:0.5rem"><button class="link-btn" data-act="reset-meats">Reset to the starter list</button></div>'
+          : '<p class="hint">Tap the meat you have at home this week.</p>' +
+            '<div class="chips">' + proteinChips + haveCustom + "</div>" +
+            '<form class="add-input" data-add="have"><input name="item" placeholder="Something else we have…" autocomplete="off"><button class="btn small ghost">Add</button></form>') +
         '<div class="section-label">Use up this week</div>' +
-        '<p class="hint" style="margin-top:-0.2rem">Things that will go bad soon. Dinners that use them come first.</p>' +
-        '<div class="chips">' + (w.useUp.length ? chipList(w.useUp, "use", "data-remove-use") : '<span class="small muted">Nothing yet</span>') + "</div>" +
+        '<p class="hint" style="margin-top:-0.2rem">Things that will go bad soon. Dinners that use them come first, and once one dinner uses an item, the rest won\'t count on it.</p>' +
+        '<div class="chips">' + (w.useUp.length ? useChips : '<span class="small muted">Nothing yet</span>') + "</div>" +
         '<form class="add-input" data-add="useUp"><input name="item" placeholder="e.g. half a bag of spinach" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
       "</div>" +
       '<div class="card">' +
@@ -1078,10 +1150,11 @@
       "<h3>" + esc(c.name) + "</h3>" +
       '<p class="why">' + esc(c.why) + "</p>" +
       (c.useUpHits && c.useUpHits.length ? '<div class="cook-first">⏰ Uses up your ' + esc(c.useUpHits.join(", ").toLowerCase()) + " — we'd cook this early in the week</div>" : "") +
-      (c.leftoverIdea
-        ? '<div class="leftover">🔁 <strong>Leftovers → ' + esc(c.leftoverIdea) + "</strong>" +
-          (c.leftoverIngredients && c.leftoverIngredients.length ? '<div class="small muted">also needs ' + esc(c.leftoverIngredients.join(", ").toLowerCase()) + "</div>" : "") + "</div>"
-        : (c.needsLeftover && d.aiLoading ? '<div class="leftover muted small">🔁 Leftover idea coming…</div>' : "")) +
+      (c.conflicts && c.conflicts.length
+        ? '<div class="conflict">Heads up: ' + c.conflicts.map(function (x) {
+            return "your " + esc(x.item.toLowerCase()) + " is already going into " + esc(x.by);
+          }).join(", and ") + " — you'd need to buy more.</div>"
+        : "") +
       '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + balanceBadge(c.comp) + '<span class="spacer"></span><span class="small">' + recipeLink(c) + "</span></div>" +
       '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
       '<button data-decide="skip">Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
@@ -1094,6 +1167,7 @@
 
   function renderWeek() {
     var el = $("tab-week");
+    if (S.weekView === "recipes") { renderRecipes(el); return; }
     var entries = weekEntries().slice().sort(function (a, b) {
       var ca = a.status === "Cooked" ? 2 : (cookFirstFor(a).length ? 0 : 1);
       var cb = b.status === "Cooked" ? 2 : (cookFirstFor(b).length ? 0 : 1);
@@ -1112,7 +1186,8 @@
         '<button class="btn" data-goto="plan">Start planning</button></div>';
       return;
     }
-    html += '<p class="small muted" style="margin:0 0 0.75rem">' + cooked + " of " + entries.length + " cooked · cook in any order</p>";
+    html += '<div class="row" style="margin:0 0 0.75rem"><p class="small muted" style="margin:0">' + cooked + " of " + entries.length + ' cooked · cook in any order</p><span class="spacer"></span>' +
+      '<button class="btn small ghost" data-act="recipes">Print recipes</button></div>';
     html += entries.map(function (e) {
       var idea = e.ideaId ? ideaById(e.ideaId) : null;
       var fav = Boolean(idea && idea.favorite);
@@ -1124,7 +1199,11 @@
         '<button class="icon-btn" data-remove="' + esc(e.id) + '" aria-label="Remove">✕</button></div>' +
         '<div class="meta">' + stamp(e.effort) + (e.source === "Saved" ? '<span class="badge saved">Saved</span>' : '<span class="badge new">New</span>') + balanceBadge(e.comp) + "</div>" +
         (first.length ? '<div class="cook-first">⏰ Cook first — uses your ' + esc(first.join(", ").toLowerCase()) + "</div>" : "") +
-        (e.leftoverIdea ? '<div class="leftover">🔁 <strong>Leftovers → ' + esc(e.leftoverIdea) + "</strong></div>" : "") +
+        (e.status === "Cooked"
+          ? (e.leftoverIdea
+              ? '<div class="leftover"><strong>Leftovers plan:</strong> ' + esc(e.leftoverIdea) + ' <button class="link-btn" data-leftovers="' + esc(e.id) + '">Change</button></div>'
+              : '<div style="margin-top:0.6rem"><button class="link-btn" data-leftovers="' + esc(e.id) + '">Got leftovers? Get ideas →</button></div>')
+          : "") +
         '<div class="meal-actions">' +
           (e.status === "Cooked"
             ? '<span class="cooked-note">Cooked ' + esc(fmtShort(e.cookedOn)) + (ratingText ? " · " + ratingText : "") + '</span><button class="link-btn" data-cook="' + esc(e.id) + '">Change</button>'
@@ -1140,28 +1219,101 @@
 
   function groceryItems() {
     var w = S.week;
-    var skip = (w.have || []).concat(w.useUp || [], staples());
+    var home = (w.have || []).concat(w.useUp || []);
+    var used = spokenFor();
     var map = {};
     var excluded = {};
     weekEntries().filter(function (e) { return e.status === "Planned"; }).forEach(function (e) {
-      var add = function (ing, forLeftovers) {
+      (e.ingredients || []).forEach(function (ing) {
         var name = String(ing).trim();
         if (!name) return;
-        if (skip.some(function (s) { return sameThing(s, name); })) { excluded[lc(name)] = name; return; }
+        if (staples().some(function (s) { return sameThing(s, name); })) { excluded[lc(name)] = name; return; }
+        var mine = hits(home, [name])[0];
+        var note = e.name;
+        if (mine) {
+          // What you have covers the first dinner that uses it; buy more for any others.
+          if (used[lc(mine)] === e.name) { excluded[lc(name)] = name; return; }
+          note = e.name + " (yours is for " + used[lc(mine)] + ")";
+        }
         var key = tokens(name).join(" ");
-        if (!map[key]) map[key] = { key: key, name: name, meals: [], leftoversOnly: true };
-        var label = forLeftovers ? e.name + " leftovers" : e.name;
-        if (map[key].meals.indexOf(label) === -1) map[key].meals.push(label);
-        if (!forLeftovers) map[key].leftoversOnly = false;
-      };
-      (e.ingredients || []).forEach(function (i) { add(i, false); });
-      (e.leftoverIngredients || []).forEach(function (i) { add(i, true); });
+        if (!map[key]) map[key] = { key: key, name: name, meals: [] };
+        if (map[key].meals.indexOf(note) === -1) map[key].meals.push(note);
+      });
     });
     load("mp:grocery-extra:" + S.weekOf, []).forEach(function (x) {
       var key = tokens(x).join(" ");
-      if (!map[key]) map[key] = { key: key, name: x, meals: ["added by you"], leftoversOnly: false };
+      if (!map[key]) map[key] = { key: key, name: x, meals: ["added by you"] };
     });
     return { items: Object.keys(map).map(function (k) { return map[k]; }), excluded: Object.keys(excluded).map(function (k) { return excluded[k]; }) };
+  }
+
+  // =====================================================================
+  // Recipes: one printable page for the dinners that need one
+  // =====================================================================
+  function recipeKey(e) { return "mp:recipe:" + lc(e.recipe || e.name); }
+  function recipeSkipKey() { return "mp:recipe-skip:" + S.weekOf; }
+
+  function renderRecipes(el) {
+    var entries = weekEntries();
+    var skip = load(recipeSkipKey(), []);
+    var picked = entries.filter(function (e) { return skip.indexOf(e.id) === -1; });
+    var html = '<div class="no-print"><button class="link-btn" data-act="recipes-back">← Back to this week</button>' +
+      '<div class="card" style="margin-top:0.6rem"><h2>Recipes to print</h2>' +
+      '<p class="hint">Uncheck any you already know by heart.</p><div class="r-pick">' +
+      entries.map(function (e) {
+        return '<label><input type="checkbox" data-recipe-pick="' + esc(e.id) + '"' + (skip.indexOf(e.id) === -1 ? " checked" : "") + "><span>" + esc(e.name) +
+          (e.recipe ? "" : ' <span class="small muted">· ' + (S.ai ? "Claude will write one" : "no recipe link") + "</span>") + "</span></label>";
+      }).join("") + "</div>" +
+      '<div class="row" style="margin-top:0.8rem"><button class="btn" data-act="print"' + (picked.length ? "" : " disabled") + ">Print " + picked.length + " recipe" + (picked.length === 1 ? "" : "s") + "</button></div>" +
+      "</div></div>";
+    html += picked.map(function (e) {
+      var r = S.recipes[e.id];
+      if (!r || r.loading) {
+        return '<div class="recipe"><h2>' + esc(e.name) + '</h2><p class="small muted no-print">Getting the recipe…</p></div>';
+      }
+      if (!r.recipe) {
+        return '<div class="recipe"><h2>' + esc(e.name) + "</h2>" +
+          (e.ingredients && e.ingredients.length ? "<h4>You'll need</h4><ul>" + e.ingredients.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" : "") +
+          '<p class="r-note">' + (r.error ? "Couldn't get this recipe: " + esc(r.error) + ". " : "") +
+          (e.recipe ? 'Recipe: <a href="' + esc(e.recipe) + '" target="_blank" rel="noopener">' + esc(e.recipe) + "</a>" : "No recipe link saved for this one.") + "</p></div>";
+      }
+      var x = r.recipe;
+      var meta = [x.time, x.servings].filter(Boolean).join(" · ");
+      var src = x.written
+        ? (x.blocked ? "The recipe site wouldn't share this one, so Claude wrote a simple version." : "Written by Claude.")
+        : "From " + esc(x.source) + ": " + esc(x.url);
+      return '<div class="recipe"><h2>' + esc(e.name) + "</h2>" +
+        (meta ? '<div class="r-meta">' + esc(meta) + "</div>" : "") +
+        "<h4>Ingredients</h4><ul>" + x.ingredients.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" +
+        "<h4>Steps</h4><ol>" + x.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
+        (e.leftoverIdea ? '<p class="r-note"><b>Leftovers plan:</b> ' + esc(e.leftoverIdea) + "</p>" : "") +
+        '<p class="r-note">' + src + (x.written && x.url ? ' Original: <a href="' + esc(x.url) + '">' + esc(x.url) + "</a>" : "") + "</p></div>";
+    }).join("");
+    el.innerHTML = html;
+  }
+
+  function loadRecipes() {
+    var skip = load(recipeSkipKey(), []);
+    var todo = weekEntries().filter(function (e) { return skip.indexOf(e.id) === -1 && !S.recipes[e.id]; });
+    todo.forEach(function (e) {
+      var cached = load(recipeKey(e), null);
+      if (cached) { S.recipes[e.id] = { recipe: cached }; return; }
+      S.recipes[e.id] = { loading: true };
+      api("/api/recipe", { method: "POST", body: { name: e.name, url: e.recipe, ingredients: e.ingredients } }).then(function (res) {
+        S.recipes[e.id] = { recipe: res.recipe };
+        if (res.recipe) save(recipeKey(e), res.recipe);
+      }).catch(function (err) {
+        if (err && err.passcode) { delete S.recipes[e.id]; askPasscode(); return; }
+        S.recipes[e.id] = { recipe: null, error: err.noServer ? "the app server isn't connected" : err.message };
+      }).then(function () { if (S.tab === "week" && S.weekView === "recipes") render(); });
+    });
+  }
+
+  function printWhenReady() {
+    var skip = load(recipeSkipKey(), []);
+    var waiting = weekEntries().some(function (e) { return skip.indexOf(e.id) === -1 && (!S.recipes[e.id] || S.recipes[e.id].loading); });
+    if (waiting) { toast("Still getting recipes — this prints as soon as they're in"); setTimeout(printWhenReady, 1000); return; }
+    window.print();
   }
 
   function renderGroceries() {
@@ -1217,7 +1369,7 @@
         var fav = Boolean(idea && idea.favorite);
         var emoji = { Loved: "❤️", Fine: "👍", "Not again": "👎" }[e.rating] || "";
         return '<div class="h-item"><div class="main"><div class="name">' + esc(e.name) + "</div>" +
-          '<div class="sub">' + esc(fmtShort(e.cookedOn)) + (emoji ? " · " + emoji : "") + (e.leftoverIdea ? " · leftovers: " + esc(e.leftoverIdea) : "") + "</div></div>" +
+          '<div class="sub">' + esc(fmtShort(e.cookedOn)) + (emoji ? " · " + emoji : "") + (e.leftoverIdea ? " · leftovers: " + esc(e.leftoverIdea.split(" — ")[0]) : "") + "</div></div>" +
           '<button class="heart' + (fav ? " on" : "") + '" data-heart="' + esc(e.id) + '">' + (fav ? "♥" : "♡") + "</button>" +
           (e.rating === "Not again" ? "" : addBtn("data-readd-entry", e.id, e.name)) + "</div>";
       }).join("") + "</div>";
@@ -1241,7 +1393,7 @@
   // =====================================================================
   function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").hidden = false; }
   function closeSheet() { $("sheet").hidden = true; }
-  $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) closeSheet(); });
+  $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) { leftoverReq++; closeSheet(); } });
 
   function askRating(entry) {
     openSheet('<h2>How was ' + esc(entry.name) + "?</h2>" +
@@ -1251,6 +1403,47 @@
       '<button data-rate="Not again">👎 Not again<small>We won\'t suggest it again</small></button></div>' +
       '<button class="btn block ghost" data-act="close-sheet">Cancel</button>');
     $("sheetBody").setAttribute("data-entry", entry.id);
+  }
+
+  var leftoverReq = 0;
+  function askLeftovers(entry, avoid) {
+    var req = ++leftoverReq;
+    var head = "<h2>Leftovers from " + esc(entry.name) + "</h2>" +
+      '<p class="hint">Pick a way to use them up. It\'s saved on this dinner' + (S.remote ? " for both of you" : "") + ".</p>";
+    var show = function (ideas, note) {
+      if (req !== leftoverReq) return;
+      openSheet(head + (note ? '<p class="small muted">' + esc(note) + "</p>" : "") + '<div class="choices">' +
+        ideas.map(function (i) {
+          return '<button data-pick-leftover="' + esc(i.name + (i.how ? " — " + i.how : "")) + '">' + esc(i.name) + (i.how ? "<small>" + esc(i.how) + "</small>" : "") + "</button>";
+        }).join("") + "</div>" +
+        '<form class="add-input" data-add="leftover"><input name="item" placeholder="Or type your own plan…" autocomplete="off"><button class="btn small ghost">Save</button></form>' +
+        '<div class="row" style="margin-top:0.8rem">' + (S.ai ? '<button class="btn small ghost" data-act="more-leftovers">Other ideas</button>' : "") +
+        '<span class="spacer"></span><button class="link-btn" data-act="close-sheet">No leftovers</button></div>');
+      $("sheetBody").setAttribute("data-entry", entry.id);
+      $("sheetBody").setAttribute("data-avoid", JSON.stringify((avoid || []).concat(ideas.map(function (i) { return i.name; }))));
+    };
+    var fallback = function () {
+      var idea = entry.ideaId ? ideaById(entry.ideaId) : null;
+      var known = (idea && idea.leftoverIdea) || (FALLBACK_LEFTOVERS[lc(entry.name)] || {}).idea;
+      var list = [];
+      if (known) list.push({ name: known, how: "" });
+      list.push({ name: "Lunch bowls", how: "Pack it over rice or greens for lunches the next day or two." });
+      list.push({ name: "Wraps or quesadillas", how: "Chop it up, add cheese, and crisp it in a tortilla." });
+      return list;
+    };
+    if (!S.ai) { show(fallback()); return; }
+    openSheet(head + '<div class="loading-card"><div class="spinner"></div>Thinking of ways to use them…</div>');
+    $("sheetBody").setAttribute("data-entry", entry.id);
+    var idea = entry.ideaId ? ideaById(entry.ideaId) : null;
+    api("/api/suggest", {
+      method: "POST",
+      body: { mode: "leftovers", dish: entry.name, ingredients: entry.ingredients || (idea && idea.ingredients) || [], have: staples(), avoid: avoid || [] }
+    }).then(function (res) {
+      show(res.ideas && res.ideas.length ? res.ideas : fallback());
+    }).catch(function (err) {
+      if (err && err.passcode) { askPasscode(); return; }
+      show(fallback(), "Couldn't reach Claude, so here are a few standbys.");
+    });
   }
 
   function askPasscode() {
@@ -1265,6 +1458,7 @@
     var b = e.target.closest("button[data-tab]");
     if (!b) return;
     S.tab = b.getAttribute("data-tab");
+    S.weekView = "list";
     render();
     window.scrollTo(0, 0);
   });
@@ -1275,6 +1469,8 @@
     if (!S.store || S.loading) return;
     if (saveTimer) saveWeekNow();
     S.weekOf = addDays(S.weekOf, n);
+    S.weekView = "list";
+    S.recipes = {};
     save("mp:weekOf", S.weekOf);
     loadWeek();
   }
@@ -1308,7 +1504,9 @@
       render();
       return;
     }
-    if (kind === "staples") S.week.staples = uniq(staples().concat([val]));
+    if (kind === "leftover") { saveLeftover($("sheetBody").getAttribute("data-entry"), val); return; }
+    if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
+    else if (kind === "staples") S.week.staples = uniq(staples().concat([val]));
     else S.week[kind] = uniq(S.week[kind].concat([val]));
     saveWeekSoon();
     render();
@@ -1316,7 +1514,24 @@
     if (again) again.focus();
   });
 
+  function saveLeftover(entryId, plan) {
+    closeSheet();
+    var en = S.log.filter(function (x) { return x.id === entryId; })[0];
+    if (en) en.leftoverIdea = plan;
+    render();
+    act("setLeftover", { entryId: entryId, idea: plan }).then(function () { toast("Leftovers plan saved"); render(); }).catch(function () {});
+  }
+
   document.addEventListener("change", function (e) {
+    var pick = e.target.getAttribute("data-recipe-pick");
+    if (pick) {
+      var skipList = load(recipeSkipKey(), []).filter(function (k) { return k !== pick; });
+      if (!e.target.checked) skipList.push(pick);
+      save(recipeSkipKey(), skipList);
+      loadRecipes();
+      render();
+      return;
+    }
     var key = e.target.getAttribute("data-grocery");
     if (!key) return;
     var list = load("mp:grocery:" + S.weekOf, []).filter(function (k) { return k !== key; });
@@ -1342,6 +1557,13 @@
     }
     if (a("data-remove-have")) { w.have = w.have.filter(function (h) { return h !== a("data-remove-have"); }); saveWeekSoon(); render(); return; }
     if (a("data-remove-use")) { w.useUp = w.useUp.filter(function (h) { return h !== a("data-remove-use"); }); saveWeekSoon(); render(); return; }
+    if (a("data-remove-meat")) { w.meats = meats().filter(function (h) { return h !== a("data-remove-meat"); }); saveWeekSoon(); render(); return; }
+    if (a("data-leftovers")) {
+      var le = S.log.filter(function (x) { return x.id === a("data-leftovers"); })[0];
+      if (le) askLeftovers(le);
+      return;
+    }
+    if (a("data-pick-leftover")) { saveLeftover($("sheetBody").getAttribute("data-entry"), a("data-pick-leftover")); return; }
     if (a("data-remove-staple")) { w.staples = staples().filter(function (h) { return h !== a("data-remove-staple"); }); saveWeekSoon(); render(); return; }
     if (a("data-vibe")) {
       var v = a("data-vibe");
@@ -1372,6 +1594,7 @@
         if (rating === "Loved") toast("Saved to favorites" + (S.remote ? " in Notion" : "") + " ♥");
         render();
       }).catch(function () { loadWeek(); });
+      if (target && !target.leftoverIdea) askLeftovers(target);
       return;
     }
     if (a("data-heart")) {
@@ -1421,7 +1644,17 @@
       case "edit-inputs": S.planMode = "inputs"; render(); break;
       case "retry": S.loading = true; S.error = null; start(); break;
       case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
-      case "close-sheet": closeSheet(); break;
+      case "close-sheet": leftoverReq++; closeSheet(); break;
+      case "edit-meats": S.editMeats = !S.editMeats; render(); break;
+      case "reset-meats": w.meats = DEFAULT_MEATS.slice(); saveWeekSoon(); render(); break;
+      case "recipes": S.weekView = "recipes"; loadRecipes(); render(); window.scrollTo(0, 0); break;
+      case "recipes-back": S.weekView = "list"; render(); break;
+      case "print": printWhenReady(); break;
+      case "more-leftovers":
+        var lid = $("sheetBody").getAttribute("data-entry");
+        var lentry = S.log.filter(function (x) { return x.id === lid; })[0];
+        if (lentry) askLeftovers(lentry, JSON.parse($("sheetBody").getAttribute("data-avoid") || "[]"));
+        break;
       case "carry-over":
         weekEntries(addDays(S.weekOf, -7)).filter(function (x) { return x.status === "Planned"; }).forEach(function (x) {
           x.weekOf = S.weekOf;

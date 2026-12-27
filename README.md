@@ -2,9 +2,9 @@
 
 A small phone-friendly app for picking **5 dinners a week** by saying yes or no to suggestions, instead of coming up with ideas from scratch.
 
-1. **Plan** — tap the meat you have, add anything you need to use up, and note anything to consider ("soup weather", "comfort food", "busy week"). Then go through suggestions one card at a time: **Yes**, **Not this week**, or **Never**. Each card says why it was suggested, flags dinners that use up things that will spoil, links the recipe, and pairs the dinner with a *different* meal to make from the leftovers.
-2. **This week** — your 5 dinners, in any order. Dinners that use up perishables are flagged to cook first. Tap **Cooked it** and rate it: ❤️ Loved it (saved to favorites), 👍 Fine, or 👎 Not again (never suggested again). Dinners that didn't get made can be moved to the next week.
-3. **Groceries** — built from the week's dinners and their leftover meals, minus what you have and your staples. Copy it into Notes or a text.
+1. **Plan** — tap the meat you have (**Edit list** changes which meats show up), add anything you need to use up, and note anything to consider ("soup weather", "comfort food", "busy week"). Then go through suggestions one card at a time: **Yes**, **Not this week**, or **Never**. Each card says why it was suggested, flags dinners that use up things that will spoil, and links the recipe. Once a dinner you picked uses something on hand (say, the head of broccoli), later suggestions stop counting on it, and any card that would need more of it says so.
+2. **This week** — your 5 dinners, in any order. Dinners that use up perishables are flagged to cook first. Tap **Cooked it** and rate it: ❤️ Loved it (saved to favorites), 👍 Fine, or 👎 Not again (never suggested again). Then pick a way to use the leftovers; the plan is saved on that dinner. **Print recipes** puts every recipe you need for the week on one printable page (uncheck the ones you know). Dinners that didn't get made can be moved to the next week.
+3. **Groceries** — built from the week's dinners, minus what you have and your staples. If two dinners need the same thing you have, the second one's share goes on the list. Copy it into Notes or a text.
 4. **History** — everything you've cooked, with ratings, and your favorites. Add any of them back to this week in one tap.
 
 You can add it to your phone's home screen (Share → Add to Home Screen) and it opens full screen like an app.
@@ -24,7 +24,7 @@ It's a static site plus two small serverless functions — no build step. Deploy
 The first time it runs, the app:
 
 - adds a few fields to **Meal Ideas**: Leftover Idea, Leftover Ingredients, Last Made, Times Made, Never Suggest. Your existing meals and fields are left as they are.
-- creates **Meal Log** (every dinner you planned or cooked, with ratings and leftover ideas, so it doubles as your history) and **Weekly Plans** (what you had on hand, what to use up, and the week's vibe) inside the Meal Ideas page.
+- creates **Meal Log** (every dinner you planned or cooked, with ratings and leftover plans, so it doubles as your history) and **Weekly Plans** (your meat list, what you had on hand, what to use up, and the week's vibe) inside the Meal Ideas page.
 
 Hearting a dinner, or rating it "Loved it", adds it to Meal Ideas as a favorite. To let a "Never" meal back in, uncheck **Never Suggest** on it in Meal Ideas, or delete its "Never" row in Meal Log.
 
@@ -51,6 +51,7 @@ Once Notion or Claude is connected, anyone who finds the URL could read your mea
 
 - `index.html` — the whole app
 - `api/state.js` — reads and saves meals, the week, and history in Notion
-- `api/suggest.js` — asks Claude (with web search) for new dinner ideas
-- `api/_notion.js`, `api/_auth.js` — shared helpers
+- `api/suggest.js` — asks Claude (with web search) for new dinner ideas, and for leftover ideas
+- `api/recipe.js` — reads a recipe from its page for printing, or has Claude write one
+- `api/_notion.js`, `api/_claude.js`, `api/_auth.js` — shared helpers
 - `manifest.webmanifest`, `icon*.png`, `icon.svg` — home-screen app icon
