@@ -1172,58 +1172,6 @@
     });
   }
 
-  // "Yes, but let's make chicken enchilada casserole": find a good recipe for that and add it.
-  var yesButReq = 0;
-  function yesBut(request) {
-    var d = S.deck, base = d && d.current;
-    if (!base) return;
-    var req = ++yesButReq;
-    if (!S.ai) {
-      closeSheet();
-      var plain = { name: request.charAt(0).toUpperCase() + request.slice(1), source: "New idea", why: "Your pick, instead of " + base.name + ".",
-        effort: "medium", comp: [], ingredients: [], recipe: null, sideIndex: 0 };
-      d.passed.push(base.name);
-      addCardToWeek(plain);
-      toast("Added " + plain.name + " — connect Claude to have it find a recipe");
-      refreshDeck(); nextCard(); render();
-      return;
-    }
-    openSheet('<h2>Finding a recipe…</h2><div class="loading-card"><div class="spinner"></div>Looking for ' + esc(request) + " recipes rated 4.3★ or higher. This takes about 30 seconds.</div>" +
-      '<button class="btn block ghost" data-act="close-sheet">Cancel</button>');
-    var w = S.week;
-    api("/api/suggest", { method: "POST", body: {
-      mode: "variant", request: request, base: base.name, dislikes: dislikes(),
-      have: freeItems(w.have).concat(freeItems(w.useUp))
-    } }).then(function (res) {
-      if (req !== yesButReq) return;
-      if (!res.suggestion) { yesButSheet(request, res.error || "Couldn't find a recipe for that."); return; }
-      closeSheet();
-      var card = aiCard(res.suggestion);
-      card.why = (res.suggestion.why || "") + " (Swapped in for " + base.name + ".)";
-      if (S.deck !== d) return;
-      d.passed.push(base.name);
-      d.shown[lc(card.name)] = true;
-      addCardToWeek(card);
-      toast("Added " + card.name + (card.rating ? " · ★ " + Number(card.rating).toFixed(1) : ""));
-      if (quotas().need === 0) toast("That's 5! Your week is set.");
-      refreshDeck(); nextCard(); render();
-    }).catch(function (err) {
-      if (req !== yesButReq) return;
-      if (err && err.passcode) { askPasscode(); return; }
-      yesButSheet(request, err.message || "Something went wrong.");
-    });
-  }
-  function yesButSheet(prefill, error) {
-    var c = S.deck && S.deck.current;
-    openSheet("<h2>Yes, but let's make…</h2>" +
-      '<p class="hint">Say what you\'d rather have' + (c ? " instead of " + esc(c.name) : "") + ", and we'll find a recipe rated 4.3★ or higher.</p>" +
-      (error ? '<div class="banner error">' + esc(error) + "</div>" : "") +
-      '<form class="add-input" data-add="yesbut"><input name="item" value="' + esc(prefill || "") + '" placeholder="e.g. chicken enchilada casserole" autocomplete="off"><button class="btn small">Find it</button></form>' +
-      '<button class="btn block ghost" style="margin-top:0.8rem" data-act="close-sheet">Cancel</button>');
-    var inp = document.querySelector('form[data-add="yesbut"] input');
-    if (inp) inp.focus();
-  }
-
   function decide(choice) {
     var d = S.deck;
     var c = d && d.current;
@@ -1480,7 +1428,6 @@
       '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + (c.raw && !cardSide(c) ? "" : balanceBadge(uniq((c.comp || []).concat((cardSide(c) || {}).comp || [])))) + '<span class="spacer"></span>' + stars(c) + '<span class="small">' + recipeLink(c) + "</span></div>" +
       '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
       '<button data-decide="skip"' + (c.source !== "Saved" ? ' title="Saves it to your list for another week"' : "") + '>Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
-      '<button class="btn block ghost" style="margin-top:0.5rem" data-act="yes-but">Yes, but let\'s make…</button>' +
       '<div class="row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.3rem 1rem">' +
 
         '<button class="link-btn" data-act="dislike">This reminds me — we don\'t like…</button>' +
@@ -1900,7 +1847,6 @@
     }
     if (kind === "leftover") { saveLeftover($("sheetBody").getAttribute("data-entry"), val); return; }
     if (kind === "direction") { steer(val); return; }
-    if (kind === "yesbut") { yesBut(val); return; }
     if (kind === "side") { applySide(val); return; }
     if (kind === "dislike") { closeSheet(); addDislike(val); return; }
     if (kind === "dislikes") { addDislike(val); return; }
@@ -2068,8 +2014,7 @@
       case "edit-inputs": S.planMode = "inputs"; render(); break;
       case "retry": S.loading = true; S.error = null; start(); break;
       case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
-      case "close-sheet": leftoverReq++; yesButReq++; closeSheet(); break;
-      case "yes-but": yesButSheet(""); break;
+      case "close-sheet": leftoverReq++; closeSheet(); break;
       case "steer": S.deck.steer = true; render(); break;
       case "saved-on": S.deck.savedOff = false; S.deck.savedPasses = 0; S.deck.saved = rankSaved().filter(function (x) { return !S.deck.shown[lc(x.name)]; }); if (!S.deck.current) nextCard(); render(); break;
       case "remove-side": if (S.deck && S.deck.current) { S.deck.current.customSide = null; render(); } break;
