@@ -68,6 +68,9 @@
 
   main { max-width: 640px; margin: 0 auto; padding: 1rem; }
   .tab-view[hidden] { display: none; }
+  .week-nav { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+  .week-nav .btn { flex: 1; font-size: 1rem; padding: 0.85rem 1rem; white-space: nowrap; }
+  .week-nav .btn.back { flex: 0 0 auto; }
 
   /* ---------- generic ---------- */
   .card {
@@ -314,6 +317,7 @@
 
 <main>
   <div id="globalBanner"></div>
+  <div id="weekNav" class="no-print"></div>
   <section class="tab-view" id="tab-plan"></section>
   <section class="tab-view" id="tab-week" hidden></section>
   <section class="tab-view" id="tab-groceries" hidden></section>
@@ -479,6 +483,11 @@
   }
   function parseIso(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function addDays(iso, n) { var d = parseIso(iso); d.setDate(d.getDate() + n); return isoLocal(d); }
+  function thisMonday() {
+    var d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return isoLocal(d);
+  }
   function defaultWeekOf() {
     var d = new Date();
     var dow = d.getDay();
@@ -1257,6 +1266,20 @@
     } else {
       banner.innerHTML = "";
     }
+    var nav = $("weekNav");
+    if (S.store && (S.tab === "plan" || S.tab === "week") && S.weekView !== "recipes") {
+      var now = thisMonday();
+      var ahead = S.weekOf > now;
+      var nextOf = addDays(S.weekOf, 7);
+      nav.innerHTML = '<div class="week-nav">' +
+        (ahead
+          ? '<button class="btn ghost back" data-week-jump="' + now + '">← This week</button>' +
+            '<button class="btn" data-week-jump="' + nextOf + '">Week of ' + esc(fmtShort(nextOf)) + " →</button>"
+          : '<button class="btn" data-week-jump="' + nextOf + '">Plan next week (' + esc(fmtShort(nextOf)) + ") →</button>") +
+        "</div>";
+    } else {
+      nav.innerHTML = "";
+    }
     if (S.loading || !S.week) {
       $("tab-" + S.tab).innerHTML = S.error ? "" : '<div class="card loading-card"><div class="spinner"></div>Loading your meals…</div>';
       return;
@@ -1797,6 +1820,15 @@
 
   $("prevWeek").addEventListener("click", function () { switchWeek(-7); });
   $("nextWeek").addEventListener("click", function () { switchWeek(7); });
+  $("weekNav").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-week-jump]");
+    if (!b || !S.store || S.loading) return;
+    var to = b.getAttribute("data-week-jump");
+    switchWeek(Math.round((parseIso(to) - parseIso(S.weekOf)) / 86400000));
+    S.tab = "plan";
+    render();
+    window.scrollTo(0, 0);
+  });
   function switchWeek(n) {
     if (!S.store || S.loading) return;
     if (saveTimer) saveWeekNow();
