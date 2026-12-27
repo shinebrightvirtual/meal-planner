@@ -51,12 +51,21 @@ async function getState(weekOf) {
     }),
     loadWeek(db.weeksId, weekOf)
   ]);
+  // Last week's "use up" list, for "left from last week?" on the Plan tab.
+  let lastWeek = null;
+  if (isDate(weekOf)) {
+    const d = new Date(weekOf + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 7);
+    const rows = await N.queryAll(db.weeksId, { filter: { property: "Week Of", date: { equals: d.toISOString().slice(0, 10) } } });
+    if (rows.length) { const pw = N.weekFromPage(rows[0]); lastWeek = { weekOf: pw.weekOf, useUp: pw.useUp, have: pw.have }; }
+  }
   return {
     configured: true,
     ai: Boolean(process.env.ANTHROPIC_API_KEY),
     ideas: ideaPages.map(N.ideaFromPage).filter((m) => m.name),
     log: logPages.map(N.entryFromPage).filter((e) => e.name),
-    week
+    week,
+    lastWeek
   };
 }
 

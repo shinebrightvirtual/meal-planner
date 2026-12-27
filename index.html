@@ -60,6 +60,12 @@
   .appbar-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
   .appbar h1 { margin: 0; font-size: 1.25rem; }
   #homeLink { font: inherit; color: inherit; padding: 0; text-align: left; }
+  .tonight { border-left: 4px solid var(--accent); }
+  .tonight h2 { margin: 0.15rem 0 0.2rem; }
+  .tonight .pick { display: block; width: 100%; text-align: left; padding: 0.7rem 0.2rem; border-top: 1px solid var(--line); font-size: 1rem; color: var(--ink); }
+  .tonight .pick small { color: var(--muted); }
+  .move-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+  .move-row span { flex: 1; }
   .home-more { display: block; width: 100%; padding: 1rem; font-size: 1rem; border-style: dashed; }
   .week-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; color: var(--muted); }
   .week-switch button { width: 32px; height: 32px; border-radius: var(--radius-sm); font-size: 1.1rem; color: var(--primary-dark); }
@@ -702,7 +708,8 @@
         var prev = keys.length ? d.weeks[keys[keys.length - 1]] : null;
         week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, meats: prev ? prev.meats || [] : [], dislikes: prev ? prev.dislikes || [] : [], tacoNight: prev && prev.tacoNight === "off" ? "off" : "on", savedPerWeek: prev ? prev.savedPerWeek : 2 };
       }
-      return Promise.resolve({ configured: false, ideas: d.ideas, log: d.log, week: week });
+      var lw = d.weeks[addDays(weekOf, -7)];
+      return Promise.resolve({ configured: false, ideas: d.ideas, log: d.log, week: week, lastWeek: lw ? { weekOf: lw.weekOf, useUp: lw.useUp || [], have: lw.have || [] } : null });
     },
     act: function (action, b) {
       var d = this.data();
@@ -934,6 +941,7 @@
       S.ideas = data.ideas || [];
       S.log = data.log || [];
       S.week = data.week;
+      S.lastWeek = data.lastWeek || null;
       if (!S.week.staples) S.week.staples = DEFAULT_STAPLES.slice();
       if (S.week.savedPerWeek == null) S.week.savedPerWeek = 2;
       if (!S.week.tacoNight) S.week.tacoNight = "on";
@@ -954,7 +962,7 @@
       if (data.configured) {
         S.store = Remote;
         S.remote = true;
-        S.ideas = data.ideas; S.log = data.log; S.week = data.week;
+        S.ideas = data.ideas; S.log = data.log; S.week = data.week; S.lastWeek = data.lastWeek || null;
         if (!S.week.staples) S.week.staples = DEFAULT_STAPLES.slice();
         if (!S.week.tacoNight) S.week.tacoNight = "on";
         S.loading = false;
@@ -1369,6 +1377,84 @@
     if (S.tab === "history") renderHistory();
   }
 
+  // ---- Tonight ----
+  function todayIso() { return isoLocal(new Date()); }
+  function tonightKey() { return "mp:tonight:" + todayIso(); }
+  function renderTonight() {
+    var now = thisMonday();
+    var entries = weekEntries(now);
+    var choice = load(tonightKey(), null);
+    var cookedToday = entries.filter(function (e) { return e.status === "Cooked" && e.cookedOn === todayIso(); })[0];
+    var left = entries.filter(function (e) { return e.status === "Planned"; });
+    var head = '<div class="when">Tonight · ' + esc(["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()]) + "</div>";
+    var body;
+    if (cookedToday) {
+      body = "<h2>" + esc(cookedToday.name) + " ✓</h2>" +
+        '<p class="small muted" style="margin:0">Cooked tonight' + (cookedToday.leftoverIdea ? ". Leftovers: " + esc(cookedToday.leftoverIdea.split(" — ")[0]) : "") + ".</p>" +
+        (!cookedToday.leftoverIdea ? '<div style="margin-top:0.6rem"><button class="link-btn" data-leftovers="' + esc(cookedToday.id) + '">Got leftovers? Get ideas →</button></div>' : "");
+    } else if (choice === "out") {
+      body = "<h2>Eating out</h2><p class=\"small muted\" style=\"margin:0 0 0.6rem\">Enjoy! No cooking tonight.</p>" +
+        '<button class="link-btn" data-tonight="">Changed our minds</button>';
+    } else {
+      var picked = choice ? entries.filter(function (e) { return e.id === choice && e.status === "Planned"; })[0] : null;
+      if (picked) {
+        body = "<h2>" + esc(picked.name) + "</h2>" +
+          (picked.side ? '<p class="small muted" style="margin:0">With ' + esc(picked.side.split(" — ")[0]) + "</p>" : "") +
+          (picked.recipe ? '<p class="small" style="margin:0.4rem 0 0">' + recipeLink(picked) + "</p>" : "") +
+          '<div class="actions" style="margin-top:0.9rem"><button class="btn" data-cook="' + esc(picked.id) + '">We cooked it</button>' +
+          '<button class="btn ghost" data-act="eating-out">Eating out</button></div>' +
+          '<div style="margin-top:0.6rem"><button class="link-btn" data-tonight="">Pick something else</button></div>';
+      } else if (left.length) {
+        body = "<h2>What's for dinner tonight?</h2>" +
+          left.map(function (e) {
+            return '<button class="pick" data-tonight="' + esc(e.id) + '">' + esc(e.name) + (e.side ? " <small>with " + esc(e.side.split(" — ")[0]) + "</small>" : "") + "</button>";
+          }).join("") +
+          '<div style="margin-top:0.6rem"><button class="link-btn" data-act="eating-out">We\'re eating out tonight</button></div>';
+      } else if (entries.length) {
+        body = '<h2>All cooked this week</h2><p class="small muted" style="margin:0">Every dinner this week is done. Nice.</p>';
+      } else {
+        return "";
+      }
+    }
+    return '<div class="card home-week tonight">' + head + body + "</div>";
+  }
+  function eatingOut() {
+    save(tonightKey(), "out");
+    var nextWk = addDays(thisMonday(), 7);
+    var left = weekEntries(thisMonday()).filter(function (e) { return e.status === "Planned"; });
+    render();
+    if (!left.length) return;
+    openSheet("<h2>Enjoy your night out!</h2>" +
+      '<p class="hint">That leaves an extra dinner this week. Move one to next week so the groceries don\'t go to waste?</p>' +
+      left.map(function (e) {
+        return '<div class="move-row"><span>' + esc(e.name) + '</span><button class="btn small ghost" data-move-next="' + esc(e.id) + '">Move to week of ' + esc(fmtShort(nextWk)) + "</button></div>";
+      }).join("") +
+      '<button class="btn block ghost" style="margin-top:0.8rem" data-act="close-sheet">Keep them all this week</button>');
+  }
+
+  // ---- Pantry memory: what's probably still around from last week ----
+  function pantryLeft() {
+    var w = S.week, prevOf = addDays(S.weekOf, -7);
+    var prev = weekEntries(prevOf);
+    var cookedIng = [];
+    prev.filter(function (e) { return e.status === "Cooked"; }).forEach(function (e) { cookedIng = cookedIng.concat(e.ingredients || [], e.sideIngredients || []); });
+    var out = [];
+    // Things you meant to use up last week that no cooked dinner used.
+    ((S.lastWeek && S.lastWeek.useUp) || []).forEach(function (item) { if (!hits(cookedIng, [item]).length) out.push(item); });
+    // Groceries you checked off for dinners that never got made.
+    var bought = load("mp:grocery:" + prevOf, []);
+    prev.filter(function (e) { return e.status === "Planned"; }).forEach(function (e) {
+      (e.ingredients || []).concat(e.sideIngredients || []).forEach(function (ing) {
+        if (bought.indexOf(tokens(ing).join(" ")) !== -1) out.push(ing);
+      });
+    });
+    var dismissed = load("mp:pantry-dismiss:" + S.weekOf, []).map(lc);
+    var home = (w.have || []).concat(w.useUp || []);
+    return uniq(out).filter(function (item) {
+      return dismissed.indexOf(lc(item)) === -1 && !hits(home, [item]).length && !staples().some(function (st) { return sameThing(st, item); });
+    });
+  }
+
   // Home: this week and next week at a glance.
   function renderHome() {
     var now = thisMonday();
@@ -1410,7 +1496,7 @@
     var open = addDays(later.length ? later[later.length - 1] : now, 7);
     if (weekEntries(open).length || open === addDays(now, 7)) open = addDays(open, 7);
     cards.push('<button class="btn ghost home-more" data-home-go="' + open + '|plan">+ Plan the week of ' + esc(fmtShort(open)) + "</button>");
-    $("tab-home").innerHTML = cards.join("");
+    $("tab-home").innerHTML = renderTonight() + cards.join("");
   }
   function goWeek(wk, tab) {
     S.tab = tab;
@@ -1478,6 +1564,13 @@
         '<div class="section-label">Use up this week</div>' +
         '<p class="hint" style="margin-top:-0.2rem">Things that will go bad soon. Dinners that use them come first, and once one dinner uses an item, the rest won\'t count on it.</p>' +
         '<div class="chips">' + (w.useUp.length ? useChips : '<span class="small muted">Nothing yet</span>') + "</div>" +
+        (function () {
+          var pl = pantryLeft();
+          if (!pl.length) return "";
+          return '<div class="pantry" style="margin-top:0.7rem"><div class="small"><b>Left from last week?</b> Tap anything you still have.</div>' +
+            '<div class="chips" style="margin-top:0.4rem">' + pl.map(function (i) { return '<button class="chip" data-pantry-add="' + esc(i) + '">+ ' + esc(i) + "</button>"; }).join("") + "</div>" +
+            '<button class="link-btn" data-act="pantry-dismiss">None of these</button></div>';
+        })() +
         '<form class="add-input" data-add="useUp"><input name="item" placeholder="e.g. half a bag of spinach" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
       "</div>" +
       '<div class="card">' +
@@ -1774,7 +1867,7 @@
     g.items.forEach(function (it) { var c = categorize(it.name); (groups[c] = groups[c] || []).push(it); });
     var left = g.items.filter(function (it) { return checked.indexOf(it.key) === -1; }).length;
     var html = '<div class="card"><div class="row"><div><h2>Grocery list</h2><p class="hint" style="margin:0">' + left + " of " + g.items.length + ' left to get</p></div><span class="spacer"></span>' +
-      '<button class="btn small ghost" data-act="copy-groceries">Copy</button></div>';
+      '<button class="btn small" data-act="copy-groceries">Share list</button></div>';
     CATEGORY_ORDER.forEach(function (cat) {
       if (!groups[cat]) return;
       html += '<div class="g-group"><h3>' + esc(cat) + "</h3><ul>" + groups[cat].sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (it) {
@@ -2144,6 +2237,24 @@
       act("favoriteIdea", { ideaId: a("data-unheart-idea"), value: false }).then(render).catch(function () { loadWeek(); });
       return;
     }
+    if (t.hasAttribute("data-tonight")) {
+      save(tonightKey(), a("data-tonight") || null); render(); return;
+    }
+    if (a("data-move-next")) {
+      var mv = S.log.filter(function (x) { return x.id === a("data-move-next"); })[0];
+      closeSheet();
+      if (mv) {
+        mv.weekOf = addDays(thisMonday(), 7);
+        toast(mv.name + " moved to next week");
+        render();
+        act("moveToWeek", { entryId: mv.id, weekOf: mv.weekOf }).then(render).catch(function () { loadWeek(); });
+      }
+      return;
+    }
+    if (a("data-pantry-add")) {
+      w.useUp = uniq(w.useUp.concat([a("data-pantry-add")]));
+      saveWeekSoon(); render(); return;
+    }
     if (a("data-home-go")) { var hg = a("data-home-go").split("|"); goWeek(hg[0], hg[1]); return; }
     if (a("data-taco-kind")) { setTacoKind(a("data-taco-kind")); return; }
     if (a("data-taco-remove")) {
@@ -2217,6 +2328,8 @@
         var lentry = S.log.filter(function (x) { return x.id === lid; })[0];
         if (lentry) askLeftovers(lentry, JSON.parse($("sheetBody").getAttribute("data-avoid") || "[]"));
         break;
+      case "eating-out": eatingOut(); break;
+      case "pantry-dismiss": save("mp:pantry-dismiss:" + S.weekOf, load("mp:pantry-dismiss:" + S.weekOf, []).concat(pantryLeft())); render(); break;
       case "carry-over":
         weekEntries(addDays(S.weekOf, -7)).filter(function (x) { return x.status === "Planned"; }).forEach(function (x) {
           x.weekOf = S.weekOf;
@@ -2235,8 +2348,13 @@
           items.forEach(function (it) { lines.push("☐ " + it.name); });
           lines.push("");
         });
-        var text = lines.join("\n").trim() || "Nothing left to buy!";
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied — paste it into Notes or a text"); });
+        var text = "Groceries for the week of " + fmtShort(S.weekOf) + "\n\n" + (lines.join("\n").trim() || "Nothing left to buy!");
+        var copyIt = function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied — paste it into a text or Notes"); });
+        };
+        // On phones this opens the share sheet (Messages, Notes, AirDrop…).
+        if (navigator.share) navigator.share({ title: "Grocery list", text: text }).catch(function (err) { if (!err || err.name !== "AbortError") copyIt(); });
+        else copyIt();
         break;
       case "clear-checked":
         save("mp:grocery:" + S.weekOf, []);
