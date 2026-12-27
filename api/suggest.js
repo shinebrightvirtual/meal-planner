@@ -20,6 +20,7 @@ function dinnerPrompt(b) {
   const dislikes = strList(b.dislikes, 40);
   const direction = String(b.direction || "").slice(0, 300);
   const passed = strList(b.passed, 30, 120);
+  const wants = strList(b.wants, 10, 120);
 
   return `You're helping a two-person household plan weeknight dinners. They find it hard to think of what sounds good, so they'll say yes or no to each idea you give.
 
@@ -28,7 +29,12 @@ Find ${count} dinner ideas for this week.
 What they have at home: ${have.length ? have.join(", ") : "nothing specific"}
 Use up this week (priority — these will spoil): ${useUp.length ? useUp.join(", ") : "nothing specific"}
 Already being used up by dinners they picked (don't build dishes around these — they'd have to buy more): ${alreadyUsed.length ? alreadyUsed.join(", ") : "none"}
-This week's vibe: ${vibe || "no preference"}
+This week's vibe: ${vibe || "no preference"}${
+    wants.length
+      ? `
+They specifically asked for: ${wants.join("; ")}. Put one dinner for each of these first. If it names a dish (like "salmon tortellini"), find a well-rated recipe for that dish; if it's an ingredient or a mood (like "something with steak" or "soup"), match it.`
+      : ""
+  }
 Foods they don't like (never use these, even as a minor ingredient): ${dislikes.length ? dislikes.join(", ") : "none"}${
     direction
       ? `
