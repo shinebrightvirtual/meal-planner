@@ -30,6 +30,8 @@ async function loadWeek(weeksId, weekOf) {
     staples: prev ? prev.staples : null,
     meats: prev ? prev.meats : [],
     dislikes: prev ? prev.dislikes : [],
+    // "skip" only applies to the week it was set on.
+    tacoNight: prev && prev.tacoNight === "off" ? "off" : "on",
     savedPerWeek: prev ? prev.savedPerWeek : 2
   };
 }
@@ -82,6 +84,7 @@ const actions = {
       Staples: N.list(b.staples),
       Meats: N.list(b.meats),
       Dislikes: N.list(b.dislikes),
+      "Taco Night": N.text(["on", "off", "skip"].includes(b.tacoNight) ? b.tacoNight : "on"),
       "Saved Per Week": { number: Number.isFinite(+b.savedPerWeek) ? +b.savedPerWeek : 2 }
     };
     const rows = await N.queryAll(db.weeksId, { filter: { property: "Week Of", date: { equals: b.weekOf } } });
@@ -177,6 +180,15 @@ const actions = {
   },
 
   // Change (or clear) the side served with a planned dinner.
+  // Taco night: change the kind of tacos and what's needed for them.
+  async updateEntry(db, b) {
+    const props = {};
+    if (b.name) props.Name = N.title(String(b.name).slice(0, 200));
+    if (Array.isArray(b.ingredients)) props.Ingredients = N.list(b.ingredients.map(String).slice(0, 30));
+    const page = await updatePage(b.entryId, props);
+    return { entry: N.entryFromPage(page) };
+  },
+
   async setSide(db, b) {
     const page = await updatePage(b.entryId, {
       Side: N.text(String(b.side || "").slice(0, 400)),

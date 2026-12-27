@@ -683,7 +683,7 @@
       if (!week) {
         var keys = Object.keys(d.weeks).sort();
         var prev = keys.length ? d.weeks[keys[keys.length - 1]] : null;
-        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, meats: prev ? prev.meats || [] : [], dislikes: prev ? prev.dislikes || [] : [], savedPerWeek: prev ? prev.savedPerWeek : 2 };
+        week = { id: null, weekOf: weekOf, have: [], useUp: [], vibe: "", staples: prev ? prev.staples : null, meats: prev ? prev.meats || [] : [], dislikes: prev ? prev.dislikes || [] : [], tacoNight: prev && prev.tacoNight === "off" ? "off" : "on", savedPerWeek: prev ? prev.savedPerWeek : 2 };
       }
       return Promise.resolve({ configured: false, ideas: d.ideas, log: d.log, week: week });
     },
@@ -702,7 +702,7 @@
         return idea;
       };
       if (action === "saveWeek") {
-        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], dislikes: b.dislikes || [], savedPerWeek: b.savedPerWeek };
+        d.weeks[b.weekOf] = { id: "local-week-" + b.weekOf, weekOf: b.weekOf, have: b.have, useUp: b.useUp, vibe: b.vibe, staples: b.staples, meats: b.meats || [], dislikes: b.dislikes || [], tacoNight: b.tacoNight || "on", savedPerWeek: b.savedPerWeek };
         res.week = d.weeks[b.weekOf];
       } else if (action === "addToWeek") {
         var e = Object.assign({}, b.meal, { id: uid("local-entry"), weekOf: b.weekOf, status: "Planned", cookedOn: null, rating: null });
@@ -747,6 +747,11 @@
             lastMade: null, lastPassed: b.passedOn || null, timesMade: 0, leftoverIdea: "", leftoverIngredients: [], recipe: b.meal.recipe || null };
           d.ideas.push(res.idea);
         }
+      } else if (action === "updateEntry") {
+        var ue = find(d.log, b.entryId);
+        if (b.name) ue.name = b.name;
+        if (b.ingredients) ue.ingredients = b.ingredients;
+        res.entry = ue;
       } else if (action === "setSide") {
         var se = find(d.log, b.entryId); se.side = b.side || ""; se.sideIngredients = b.sideIngredients || []; res.entry = se;
       } else if (action === "setLeftover") {
@@ -788,6 +793,77 @@
     var w = weekOf || S.weekOf;
     return S.log.filter(function (e) { return e.weekOf === w && e.status !== "Never"; });
   }
+  // ---- Taco night: one dinner every week, already decided ----
+  var TACO_WHY = "Taco night — every week.";
+  var TACO_TOPPINGS = ["Tortillas", "Shredded cheese", "Lettuce", "Tomatoes", "Sour cream", "Salsa"];
+  var TACO_KINDS = [
+    ["Ground turkey", ["Ground turkey", "Taco seasoning"]],
+    ["Ground beef", ["Ground beef", "Taco seasoning"]],
+    ["Pulled pork", ["Pork shoulder", "Onion", "Lime"]],
+    ["Chicken", ["Chicken thighs", "Taco seasoning"]],
+    ["Shrimp", ["Shrimp", "Cabbage", "Lime"]],
+    ["Fish", ["White fish", "Cabbage", "Lime"]]
+  ];
+  function isTaco(e) { return Boolean(e) && e.why === TACO_WHY; }
+  function tacoEntry() { return weekEntries().filter(isTaco)[0] || null; }
+  function tacoKind(e) { return e ? e.name.replace(/\s*tacos?\s*$/i, "").trim() : ""; }
+  function tacoKindItems(kind) {
+    var k = TACO_KINDS.filter(function (x) { return lc(x[0]) === lc(kind); })[0];
+    return k ? k[1] : (kind ? [kind] : []);
+  }
+  var tacoAdding = {};
+  function ensureTacos() {
+    var w = S.week;
+    if (!S.store || !w || w.tacoNight !== "on" || tacoEntry() || tacoAdding[S.weekOf]) return;
+    tacoAdding[S.weekOf] = true;
+    // Start from the most recent taco night (same kind and list), or ground turkey.
+    var last = S.log.filter(isTaco)[0];
+    addCardToWeek({
+      name: last ? last.name : "Ground turkey tacos",
+      ingredients: last ? last.ingredients.slice() : tacoKindItems("Ground turkey").concat(TACO_TOPPINGS),
+      why: TACO_WHY, source: "Saved", effort: "easy", comp: ["protein", "veg", "starch"], side: "", sideIngredients: []
+    });
+  }
+  function setTacoKind(kind) {
+    var e = tacoEntry();
+    kind = String(kind || "").trim();
+    if (!e || !kind) return;
+    kind = kind.charAt(0).toUpperCase() + kind.slice(1);
+    var oldItems = tacoKindItems(tacoKind(e)).map(lc);
+    var keep = e.ingredients.filter(function (i) { return oldItems.indexOf(lc(i)) === -1; });
+    saveTaco(e, kind + " tacos", uniq(tacoKindItems(kind).concat(keep)));
+  }
+  function saveTaco(e, name, ingredients) {
+    e.name = name; e.ingredients = ingredients;
+    render();
+    if (String(e.id).indexOf("tmp") === 0) return;
+    act("updateEntry", { entryId: e.id, name: name, ingredients: ingredients }).then(render).catch(function () { loadWeek(); });
+  }
+  function renderTacoCard() {
+    var w = S.week, e = tacoEntry();
+    var head = '<div class="row"><h2>Taco night</h2><span class="spacer"></span>' +
+      '<button class="link-btn" data-taco="toggle">' + (w.tacoNight === "off" ? "Turn on" : "Every week ✓") + "</button></div>";
+    if (w.tacoNight === "off") return '<div class="card">' + head + '<p class="hint">Off. Turn it on to have tacos added to every week.</p></div>';
+    if (!e) return '<div class="card">' + head + '<p class="hint">No tacos this week.</p><button class="btn small ghost" data-taco="add">Add taco night this week</button></div>';
+    var kind = tacoKind(e);
+    var kinds = TACO_KINDS.map(function (k) { return k[0]; });
+    if (kind && !kinds.some(function (k) { return lc(k) === lc(kind); })) kinds.push(kind);
+    return '<div class="card">' + head +
+      '<p class="hint">One of your 5 dinners, already decided. What kind this week?</p>' +
+      '<div class="chips">' + kinds.map(function (k) {
+        var on = lc(k) === lc(kind);
+        return '<button class="chip' + (on ? " on" : "") + '" data-taco-kind="' + esc(k) + '">' + (on ? "✓ " : "") + esc(k) + "</button>";
+      }).join("") + "</div>" +
+      '<form class="add-input" data-add="tacoKind"><input name="item" placeholder="Another kind, e.g. carnitas" autocomplete="off"><button class="btn small ghost">Set</button></form>' +
+      '<div class="section-label">What we need for them</div>' +
+      '<p class="hint" style="margin-top:-0.2rem">Goes on the grocery list, minus anything you already have.</p>' +
+      '<div class="chips">' + (e.ingredients.length ? e.ingredients.map(function (i) {
+        return '<span class="chip">' + esc(i) + ' <button class="x" data-taco-remove="' + esc(i) + '" aria-label="Remove ' + esc(i) + '">×</button></span>';
+      }).join("") : '<span class="small muted">Nothing yet</span>') + "</div>" +
+      '<form class="add-input" data-add="tacoItem"><input name="item" placeholder="e.g. avocados, pickled onions" autocomplete="off"><button class="btn small ghost">Add</button></form>' +
+      "</div>";
+  }
+
   function ideaById(id) { return S.ideas.filter(function (i) { return i.id === id; })[0]; }
   function staples() { return S.week && S.week.staples ? S.week.staples : DEFAULT_STAPLES; }
   function dislikes() { return (S.week && S.week.dislikes) || []; }
@@ -843,7 +919,9 @@
       S.week = data.week;
       if (!S.week.staples) S.week.staples = DEFAULT_STAPLES.slice();
       if (S.week.savedPerWeek == null) S.week.savedPerWeek = 2;
+      if (!S.week.tacoNight) S.week.tacoNight = "on";
       S.loading = false;
+      ensureTacos();
       render();
     }).catch(function (err) {
       S.loading = false;
@@ -861,7 +939,9 @@
         S.remote = true;
         S.ideas = data.ideas; S.log = data.log; S.week = data.week;
         if (!S.week.staples) S.week.staples = DEFAULT_STAPLES.slice();
+        if (!S.week.tacoNight) S.week.tacoNight = "on";
         S.loading = false;
+        ensureTacos();
         render();
       } else {
         S.store = Local;
@@ -887,7 +967,7 @@
     clearTimeout(saveTimer);
     saveTimer = null;
     var w = S.week;
-    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], dislikes: w.dislikes || [], savedPerWeek: w.savedPerWeek })
+    return act("saveWeek", { weekOf: w.weekOf || S.weekOf, have: w.have, useUp: w.useUp, vibe: w.vibe, staples: w.staples, meats: w.meats || [], dislikes: w.dislikes || [], tacoNight: w.tacoNight || "on", savedPerWeek: w.savedPerWeek })
       .catch(function () {});
   }
   function saveWeekSoon() {
@@ -999,7 +1079,7 @@
       var n = lc(i.name);
       var dinner = !i.mealTypes || !i.mealTypes.length || i.mealTypes.indexOf("dinner") !== -1;
       return dinner && !i.neverSuggest && !blocked[n] && !dislikedIn(i).length && !inWeek[n] && !inWeek["id:" + i.id] && !recent[n] &&
-        skipped.indexOf(n) === -1 && !(i.lastMade && daysSince(i.lastMade) < 21);
+        skipped.indexOf(n) === -1 && !(i.lastMade && daysSince(i.lastMade) < 21) && !(tacoEntry() && /\btacos?\b/.test(n));
     }).map(function (i) {
       var score = (i.favorite ? 4 : 0) + 3 * hits(freeUse, i.ingredients).length + 2 * hits(freeHave, i.ingredients).length -
         3 * conflictsFor(i.ingredients).length +
@@ -1012,8 +1092,9 @@
 
   function quotas() {
     var entries = weekEntries();
-    var savedYes = entries.filter(function (e) { return e.source === "Saved"; }).length;
-    var newYes = entries.length - savedYes;
+    var picks = entries.filter(function (e) { return !isTaco(e); });
+    var savedYes = picks.filter(function (e) { return e.source === "Saved"; }).length;
+    var newYes = picks.length - savedYes;
     var savedTarget = S.ai ? S.week.savedPerWeek : TOTAL;
     return {
       need: Math.max(0, TOTAL - entries.length),
@@ -1093,6 +1174,7 @@
         if (exclude[lc(s.name)] || d.shown[lc(s.name)]) return;
         if (d.fresh.some(function (c) { return lc(c.name) === lc(s.name); })) return;
         if (dislikedIn(s).length) return;
+        if (tacoEntry() && /\btacos?\b/i.test(s.name || "")) return; // taco night already covers it
         d.fresh.push(aiCard(s));
       });
       d.fresh.sort(function (a, b) { return a.conflicts.length - b.conflicts.length; });
@@ -1312,6 +1394,7 @@
       (q.need === 0
         ? '<div class="banner">You\'ve got your ' + TOTAL + ' dinners for this week. <button class="link-btn" data-goto="week">See them →</button></div>'
         : "") +
+      renderTacoCard() +
       '<div class="card">' +
         '<div class="row"><h2>What do we have?</h2><span class="spacer"></span><button class="link-btn" data-act="edit-meats">' + (S.editMeats ? "Done" : "Edit list") + "</button></div>" +
         (S.editMeats
@@ -1547,6 +1630,7 @@
   function renderRecipes(el) {
     var entries = weekEntries();
     var skip = load(recipeSkipKey(), []);
+    entries = entries.filter(function (e) { return !isTaco(e); });
     var picked = entries.filter(function (e) { return skip.indexOf(e.id) === -1; });
     var html = '<div class="no-print"><button class="link-btn" data-act="recipes-back">← Back to this week</button>' +
       '<div class="card" style="margin-top:0.6rem"><h2>Recipes to print</h2>' +
@@ -1850,6 +1934,8 @@
     if (kind === "side") { applySide(val); return; }
     if (kind === "dislike") { closeSheet(); addDislike(val); return; }
     if (kind === "dislikes") { addDislike(val); return; }
+    if (kind === "tacoKind") { setTacoKind(val); return; }
+    if (kind === "tacoItem") { var te = tacoEntry(); if (te) saveTaco(te, te.name, uniq(te.ingredients.concat([val]))); return; }
     if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
     else if (kind === "staples") S.week.staples = uniq(staples().concat([val]));
     else S.week[kind] = uniq(S.week[kind].concat([val]));
@@ -1987,9 +2073,31 @@
       act("favoriteIdea", { ideaId: a("data-unheart-idea"), value: false }).then(render).catch(function () { loadWeek(); });
       return;
     }
+    if (a("data-taco-kind")) { setTacoKind(a("data-taco-kind")); return; }
+    if (a("data-taco-remove")) {
+      var tr = tacoEntry();
+      if (tr) saveTaco(tr, tr.name, tr.ingredients.filter(function (i) { return i !== a("data-taco-remove"); }));
+      return;
+    }
+    if (a("data-taco")) {
+      if (a("data-taco") === "toggle") {
+        if (w.tacoNight === "off") { w.tacoNight = "on"; ensureTacos(); }
+        else if (confirm("Stop adding taco night every week?")) {
+          w.tacoNight = "off";
+          var off = tacoEntry();
+          if (off && confirm("Take this week's " + off.name + " off too?")) {
+            S.log = S.log.filter(function (x) { return x.id !== off.id; });
+            act("removeFromWeek", { entryId: off.id }).catch(function () { loadWeek(); });
+          }
+        }
+      } else if (a("data-taco") === "add") { w.tacoNight = "on"; tacoAdding[S.weekOf] = false; ensureTacos(); }
+      saveWeekSoon(); render();
+      return;
+    }
     if (a("data-remove")) {
       var re = S.log.filter(function (x) { return x.id === a("data-remove"); })[0];
       if (!re || !confirm("Take " + re.name + " off this week?")) return;
+      if (isTaco(re)) { w.tacoNight = "skip"; saveWeekSoon(); toast("No tacos this week. They'll be back next week."); }
       S.log = S.log.filter(function (x) { return x.id !== re.id; });
       render();
       act("removeFromWeek", { entryId: re.id }).catch(function () { loadWeek(); });
