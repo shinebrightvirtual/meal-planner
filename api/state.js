@@ -173,6 +173,15 @@ const actions = {
     return { idea: N.ideaFromPage(page) };
   },
 
+  // Change (or clear) the side served with a planned dinner.
+  async setSide(db, b) {
+    const page = await updatePage(b.entryId, {
+      Side: N.text(String(b.side || "").slice(0, 400)),
+      "Side Ingredients": N.list((b.sideIngredients || []).map(String).slice(0, 20))
+    });
+    return { entry: N.entryFromPage(page) };
+  },
+
   // Save the leftover plan picked after cooking a dinner.
   async setLeftover(db, b) {
     const page = await updatePage(b.entryId, { "Leftover Idea": N.text(String(b.idea || "").slice(0, 400)) });

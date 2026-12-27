@@ -137,6 +137,12 @@
     border-left: 3px solid var(--primary); font-size: 0.86rem; background: var(--primary-light);
   }
   .leftover strong { color: var(--primary-dark); }
+  .side-line {
+    display: flex; gap: 0.5rem; align-items: baseline; justify-content: space-between; margin-top: 0.6rem;
+    padding: 0.5rem 0.65rem; border-radius: var(--radius-sm); background: var(--primary-light); font-size: 0.88rem;
+    border-left: 3px solid var(--primary);
+  }
+  .side-line b { color: var(--primary-dark); }
   .conflict {
     margin-top: 0.6rem; padding: 0.45rem 0.65rem; border-radius: var(--radius-sm); font-size: 0.83rem;
     background: #ebe3cf; color: #4f3f14; border-left: 3px solid #8a6d2b;
@@ -398,6 +404,30 @@
     FALLBACK_LEFTOVERS[m.name.toLowerCase()] = { idea: m.leftoverIdea, extraIngredients: m.leftoverIngredients };
   });
 
+  // Easy sides for dinners that aren't a full meal on their own.
+  var SIDES = [
+    ["Roasted broccoli", ["Broccoli"], ["veg"], "Toss with olive oil and salt; roast at 425°F for 18–20 minutes."],
+    ["Garlic green beans", ["Green beans"], ["veg"], "Sauté in butter with garlic for 6–8 minutes."],
+    ["Simple side salad", ["Lettuce", "Cucumber", "Cherry tomatoes"], ["veg"], "Toss with your favorite dressing."],
+    ["Caesar salad", ["Romaine", "Caesar dressing", "Parmesan"], ["veg", "dairy"], "Chop the romaine and toss with dressing and parmesan."],
+    ["Honey-glazed carrots", ["Carrots", "Honey"], ["veg"], "Simmer sliced carrots until tender, then glaze with butter and honey."],
+    ["Roasted zucchini", ["Zucchini"], ["veg"], "Slice, toss with oil and parmesan; roast at 425°F for 15 minutes."],
+    ["Sautéed spinach", ["Spinach"], ["veg"], "Wilt in a hot pan with olive oil and garlic, about 3 minutes."],
+    ["Buttered corn", ["Corn"], ["veg"], "Warm frozen or canned corn with butter, salt and pepper."],
+    ["Roasted asparagus", ["Asparagus"], ["veg"], "Roast with olive oil at 425°F for 10–12 minutes; finish with lemon."],
+    ["Steamed peas", ["Frozen peas"], ["veg"], "Microwave or simmer 3–4 minutes; toss with butter."],
+    ["Cucumber tomato salad", ["Cucumber", "Tomatoes", "Red onion"], ["veg"], "Chop and toss with olive oil, vinegar and salt."],
+    ["Roasted Brussels sprouts", ["Brussels sprouts"], ["veg"], "Halve, toss with oil; roast at 425°F for 20–25 minutes."],
+    ["Rice", ["Rice"], ["starch"], "Cook per the package — about 20 minutes, hands-off."],
+    ["Roasted potatoes", ["Potatoes"], ["starch"], "Cube, toss with oil and seasoning; roast at 425°F for 30 minutes."],
+    ["Mashed potatoes", ["Potatoes", "Milk"], ["starch", "dairy"], "Boil until tender, then mash with butter and milk."],
+    ["Garlic bread", ["French bread"], ["starch"], "Spread with garlic butter; bake at 400°F for 10 minutes."],
+    ["Buttered orzo", ["Orzo"], ["starch"], "Boil 8–9 minutes, drain, and toss with butter and parmesan."],
+    ["Baked sweet potatoes", ["Sweet potatoes"], ["starch", "veg"], "Prick and bake at 400°F for 45 minutes, or microwave 8–10."],
+    ["Couscous", ["Couscous"], ["starch"], "Pour boiling broth over it, cover 5 minutes, fluff."],
+    ["Dinner rolls", ["Dinner rolls"], ["starch"], "Warm in the oven for a few minutes."]
+  ].map(function (r) { return { name: r[0], ingredients: r[1], comp: r[2], how: r[3] }; });
+
   var VIBE_RULES = [
     { words: ["soup", "stew", "cold", "chilly", "cozy", "freez", "snow"], match: ["soup", "stew", "chili", "chowder", "bisque"] },
     { words: ["comfort", "cozy", "hearty"], match: ["casserole", "pot pie", "ziti", "gravy", "stew", "mac", "meatloaf", "potato", "lasagna", "mushroom"] },
@@ -511,7 +541,61 @@
     if (comp.indexOf("veg") === -1 && comp.indexOf("fruit") === -1 && comp.indexOf("dairy") === -1) missing.push("veg");
     return '<span class="badge missing">No ' + esc(missing.join(" or ")) + " — add a side</span>";
   }
+  // ---------- sides ----------
+  function hasGroup(comp, g) { return (comp || []).indexOf(g) !== -1; }
+  function needsSide(comp) {
+    comp = comp || [];
+    if (!comp.length) return true;
+    return !hasGroup(comp, "veg") || !hasGroup(comp, "starch");
+  }
+  function hashOf(str) { var h = 0; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); }
+  function sideText(side) { return side ? side.name + (side.how ? " — " + side.how : "") : ""; }
+  // Built-in sides that fill what the main is missing, favoring things to use up
+  // and skipping anything you dislike or that's already in the main.
+  function builtInSides(meal) {
+    var comp = meal.comp || [];
+    var needVeg = !hasGroup(comp, "veg"), needStarch = !hasGroup(comp, "starch");
+    if (!comp.length) { needVeg = true; needStarch = false; }
+    var ok = function (sd) {
+      return !dislikedIn(sd).length && !sd.ingredients.some(function (i) { return hits(meal.ingredients || [], [i]).length; });
+    };
+    var veg = SIDES.filter(function (x) { return hasGroup(x.comp, "veg") && ok(x); });
+    var starch = SIDES.filter(function (x) { return hasGroup(x.comp, "starch") && !hasGroup(x.comp, "veg") && ok(x); });
+    var freeUse = S.week ? freeItems(S.week.useUp) : [];
+    var order = function (list) {
+      var seed = hashOf(lc(meal.name));
+      return list.map(function (x, i) {
+        return { x: x, k: -3 * hits(freeUse, x.ingredients).length + ((i + seed) % list.length) / 100 };
+      }).sort(function (a, b) { return a.k - b.k; }).map(function (o) { return o.x; });
+    };
+    if (needVeg && needStarch) {
+      var v = order(veg), st = order(starch), out = [];
+      for (var i = 0; i < Math.min(v.length, 6); i++) {
+        var sp = st[i % st.length];
+        out.push({ name: v[i].name + " & " + sp.name.toLowerCase(), ingredients: v[i].ingredients.concat(sp.ingredients),
+          comp: uniq(v[i].comp.concat(sp.comp)), how: v[i].name + ": " + v[i].how + " " + sp.name + ": " + sp.how });
+      }
+      return out;
+    }
+    if (needVeg) return order(veg);
+    if (needStarch) return order(starch.concat(veg.filter(function (x) { return hasGroup(x.comp, "starch"); })));
+    return [];
+  }
+  function sideOptions(meal) {
+    var list = [];
+    if (meal.aiSide && !dislikedIn(meal.aiSide).length) list.push(meal.aiSide);
+    if (!meal.aiSide && !needsSide(meal.comp)) return [];
+    // Claude already judged this a full meal; only step in if it has no vegetable.
+    if (!meal.aiSide && meal.raw && hasGroup(meal.comp, "veg")) return [];
+    return list.concat(builtInSides(meal).filter(function (x) { return !list.length || lc(x.name) !== lc(list[0].name); }));
+  }
+
   function stamp(effort) { var e = lc(effort) || "medium"; return '<span class="stamp ' + esc(e) + '">' + esc(e) + "</span>"; }
+  function stars(m) {
+    if (!m.rating) return "";
+    var n = m.reviews ? (m.reviews >= 1000 ? (m.reviews / 1000).toFixed(1).replace(/\.0$/, "") + "k" : m.reviews) + " reviews" : "";
+    return '<span class="small" title="Recipe rating">★ ' + Number(m.rating).toFixed(1) + (n ? " · " + n : "") + "</span>";
+  }
   function recipeLink(m) {
     if (!m.recipe) return "";
     var host = m.recipeSource;
@@ -639,6 +723,8 @@
             lastMade: null, timesMade: 0, leftoverIdea: "", leftoverIngredients: [], recipe: b.meal.recipe || null };
           d.ideas.push(res.idea);
         }
+      } else if (action === "setSide") {
+        var se = find(d.log, b.entryId); se.side = b.side || ""; se.sideIngredients = b.sideIngredients || []; res.entry = se;
       } else if (action === "setLeftover") {
         var le = find(d.log, b.entryId); le.leftoverIdea = b.idea || ""; res.entry = le;
       } else if (action === "favoriteIdea") {
@@ -819,7 +905,7 @@
     var w = S.week, out = {};
     var home = (w.useUp || []).concat(w.have || []);
     weekEntries().slice().reverse().forEach(function (e) {
-      hits(home, e.ingredients).forEach(function (item) {
+      hits(home, (e.ingredients || []).concat(e.sideIngredients || [])).forEach(function (item) {
         if (!out[lc(item)]) out[lc(item)] = e.name;
       });
     });
@@ -848,7 +934,7 @@
       key: "saved:" + idea.id, source: "Saved", ideaId: idea.id, favorite: idea.favorite,
       name: idea.name, why: why.join(" · ") + ".", effort: idea.effort, comp: idea.comp,
       ingredients: idea.ingredients, uses: uniq(useHits.concat(haveHits)), useUpHits: useHits,
-      conflicts: conflictsFor(idea.ingredients), recipe: idea.recipe
+      conflicts: conflictsFor(idea.ingredients), recipe: idea.recipe, sideIndex: 0
     };
   }
 
@@ -860,7 +946,8 @@
       key: "new:" + lc(s.name), source: "New idea", ideaId: null, favorite: false, raw: s,
       name: s.name, why: s.why, effort: s.effort, comp: s.comp, ingredients: s.ingredients,
       uses: uniq(useHits.concat(hits(freeItems(w.have), all))), useUpHits: useHits,
-      conflicts: conflictsFor(all), recipe: s.recipe, recipeSource: s.recipeSource
+      conflicts: conflictsFor(all), recipe: s.recipe, recipeSource: s.recipeSource, rating: s.rating, reviews: s.reviews,
+      aiSide: s.side || null, sideIndex: 0
     };
   }
 
@@ -870,7 +957,7 @@
     var d = S.deck;
     if (!d) return;
     d.saved = rankSaved().filter(function (c) { return !d.shown[lc(c.name)]; });
-    d.fresh = d.fresh.map(function (c) { return aiCard(c.raw); });
+    d.fresh = d.fresh.map(function (c) { var n = aiCard(c.raw); n.sideIndex = c.sideIndex; return n; });
     d.fresh.sort(function (a, b) { return a.conflicts.length - b.conflicts.length; });
   }
 
@@ -999,6 +1086,10 @@
       d.aiRounds = 0;
       d.saved = rankSaved().filter(function (c) { return !d.shown[lc(c.name)]; });
       if (S.ai) fetchIdeas();
+    } else if (!d.current && S.ai) {
+      d.aiRounds = 0;
+      d.aiError = null;
+      fetchIdeas();
     }
     if (!d.current) nextCard();
     render();
@@ -1018,12 +1109,85 @@
     render();
   }
 
+  function cardSide(c) {
+    var opts = sideOptions(c);
+    return opts.length ? opts[(c.sideIndex || 0) % opts.length] : null;
+  }
+
   function mealPayload(c) {
+    var side = c.side !== undefined ? null : cardSide(c);
     return {
+      side: c.side !== undefined ? c.side : sideText(side),
+      sideIngredients: c.side !== undefined ? (c.sideIngredients || []) : (side ? side.ingredients : []),
       name: c.name, ingredients: c.ingredients || [], leftoverIdea: "",
       leftoverIngredients: [], why: c.why || "", recipe: c.recipe || null,
       effort: c.effort || "medium", comp: c.comp || [], source: c.source, ideaId: c.ideaId || null
     };
+  }
+
+  function addCardToWeek(c) {
+    var meal = mealPayload(c);
+    var temp = Object.assign({}, meal, { id: uid("tmp"), weekOf: S.weekOf, status: "Planned", cookedOn: null, rating: null });
+    S.log.unshift(temp);
+    act("addToWeek", { weekOf: S.weekOf, meal: meal }).then(function (res) {
+      S.log = S.log.filter(function (e) { return e.id !== temp.id || !res.entry; });
+      render();
+    }).catch(function () {
+      S.log = S.log.filter(function (e) { return e.id !== temp.id; });
+      render();
+    });
+  }
+
+  // "Yes, but let's make chicken enchilada casserole": find a good recipe for that and add it.
+  var yesButReq = 0;
+  function yesBut(request) {
+    var d = S.deck, base = d && d.current;
+    if (!base) return;
+    var req = ++yesButReq;
+    if (!S.ai) {
+      closeSheet();
+      var plain = { name: request.charAt(0).toUpperCase() + request.slice(1), source: "New idea", why: "Your pick, instead of " + base.name + ".",
+        effort: "medium", comp: [], ingredients: [], recipe: null, sideIndex: 0 };
+      d.passed.push(base.name);
+      addCardToWeek(plain);
+      toast("Added " + plain.name + " — connect Claude to have it find a recipe");
+      refreshDeck(); nextCard(); render();
+      return;
+    }
+    openSheet('<h2>Finding a recipe…</h2><div class="loading-card"><div class="spinner"></div>Looking for ' + esc(request) + " recipes rated 4.3★ or higher. This takes about 30 seconds.</div>" +
+      '<button class="btn block ghost" data-act="close-sheet">Cancel</button>');
+    var w = S.week;
+    api("/api/suggest", { method: "POST", body: {
+      mode: "variant", request: request, base: base.name, dislikes: dislikes(),
+      have: freeItems(w.have).concat(freeItems(w.useUp))
+    } }).then(function (res) {
+      if (req !== yesButReq) return;
+      if (!res.suggestion) { yesButSheet(request, res.error || "Couldn't find a recipe for that."); return; }
+      closeSheet();
+      var card = aiCard(res.suggestion);
+      card.why = (res.suggestion.why || "") + " (Swapped in for " + base.name + ".)";
+      if (S.deck !== d) return;
+      d.passed.push(base.name);
+      d.shown[lc(card.name)] = true;
+      addCardToWeek(card);
+      toast("Added " + card.name + (card.rating ? " · ★ " + Number(card.rating).toFixed(1) : ""));
+      if (quotas().need === 0) toast("That's 5! Your week is set.");
+      refreshDeck(); nextCard(); render();
+    }).catch(function (err) {
+      if (req !== yesButReq) return;
+      if (err && err.passcode) { askPasscode(); return; }
+      yesButSheet(request, err.message || "Something went wrong.");
+    });
+  }
+  function yesButSheet(prefill, error) {
+    var c = S.deck && S.deck.current;
+    openSheet("<h2>Yes, but let's make…</h2>" +
+      '<p class="hint">Say what you\'d rather have' + (c ? " instead of " + esc(c.name) : "") + ", and we'll find a recipe rated 4.3★ or higher.</p>" +
+      (error ? '<div class="banner error">' + esc(error) + "</div>" : "") +
+      '<form class="add-input" data-add="yesbut"><input name="item" value="' + esc(prefill || "") + '" placeholder="e.g. chicken enchilada casserole" autocomplete="off"><button class="btn small">Find it</button></form>' +
+      '<button class="btn block ghost" style="margin-top:0.8rem" data-act="close-sheet">Cancel</button>');
+    var inp = document.querySelector('form[data-add="yesbut"] input');
+    if (inp) inp.focus();
   }
 
   function decide(choice) {
@@ -1031,15 +1195,7 @@
     var c = d && d.current;
     if (!c) return;
     if (choice === "yes") {
-      var temp = Object.assign(mealPayload(c), { id: uid("tmp"), weekOf: S.weekOf, status: "Planned", cookedOn: null, rating: null });
-      S.log.unshift(temp);
-      act("addToWeek", { weekOf: S.weekOf, meal: mealPayload(c) }).then(function (res) {
-        S.log = S.log.filter(function (e) { return e.id !== temp.id || !res.entry; });
-        render();
-      }).catch(function () {
-        S.log = S.log.filter(function (e) { return e.id !== temp.id; });
-        render();
-      });
+      addCardToWeek(c);
       if (quotas().need === 0) toast("That's 5! Your week is set.");
       refreshDeck();
     } else if (choice === "later") {
@@ -1199,12 +1355,16 @@
       return '<div class="card empty"><div class="big">🎉</div><b>Your ' + TOTAL + ' dinners are set.</b><p class="small">The grocery list is ready too.</p>' +
         '<div class="row" style="justify-content:center;gap:0.6rem;margin-top:0.6rem"><button class="btn" data-goto="week">See this week</button><button class="btn ghost" data-goto="groceries">Groceries</button></div></div>';
     }
-    if (d.steer) {
-      return '<div class="card"><h2>Not feeling these?</h2><p class="hint">That\'s ' + STEER_AFTER + " ideas. Which direction should we go? " +
+    var outOfIdeas = !d.current && !d.aiLoading && !d.steer;
+    if (d.steer || outOfIdeas) {
+      return '<div class="card"><h2>' + (outOfIdeas ? "That's all the ideas for now" : "Not feeling these?") + '</h2><p class="hint">' +
+        (outOfIdeas ? "" : "That\'s " + STEER_AFTER + " ideas. ") + "Which direction should we go? " +
+        (d.direction ? "(Heading toward: <b>" + esc(d.direction) + "</b>.) " : "") +
         (S.ai ? "We'll look for different recipes." : "We'll reshuffle your list.") + "</p>" +
         '<div class="chips">' + DIRECTIONS.map(function (x) { return '<button class="chip" data-steer="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
         '<form class="add-input" data-add="direction"><input name="item" placeholder="Or say it your way, e.g. more like tacos" autocomplete="off"><button class="btn small">Go</button></form>' +
-        '<div style="margin-top:0.8rem"><button class="link-btn" data-act="keep-going">Keep going as is</button></div></div>';
+        (outOfIdeas && !S.ai ? "" : '<div style="margin-top:0.8rem"><button class="link-btn" data-act="keep-going">' + (outOfIdeas ? "Just get more ideas" : "Keep going as is") + "</button></div>") +
+        "</div>" + (d.aiError ? '<div class="banner error" style="margin-top:0.75rem">' + esc(d.aiError) + "</div>" : "");
     }
     var c = d.current;
     var status = "";
@@ -1235,14 +1395,32 @@
             return "your " + esc(x.item.toLowerCase()) + " is already going into " + esc(x.by);
           }).join(", and ") + " — you'd need to buy more.</div>"
         : "") +
-      '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + balanceBadge(c.comp) + '<span class="spacer"></span><span class="small">' + recipeLink(c) + "</span></div>" +
+      (function () {
+        var side = cardSide(c);
+        var n = sideOptions(c).length;
+        return side
+          ? '<div class="side-line"><span><b>With:</b> ' + esc(side.name) + '<span class="small muted"> · ' + esc(side.how) + "</span></span>" +
+            (n > 1 ? '<button class="link-btn" data-act="swap-side">Swap</button>' : "") + "</div>"
+          : "";
+      })() +
+      '<div class="meta row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.4rem">' + (c.raw && !cardSide(c) ? "" : balanceBadge(uniq((c.comp || []).concat((cardSide(c) || {}).comp || [])))) + '<span class="spacer"></span>' + stars(c) + '<span class="small">' + recipeLink(c) + "</span></div>" +
       '<div class="decide"><button class="never" data-decide="never" title="Never suggest this">Never</button>' +
       '<button data-decide="skip">Not this week</button><button class="yes" data-decide="yes">Yes, add it</button></div>' +
+      '<button class="btn block ghost" style="margin-top:0.5rem" data-act="yes-but">Yes, but let\'s make…</button>' +
       '<div class="row" style="margin-top:0.7rem;flex-wrap:wrap;gap:0.3rem 1rem">' +
         (c.source !== "Saved" ? '<button class="link-btn" data-decide="later">+ Save to our list for another week</button>' : "") +
         '<button class="link-btn" data-act="dislike">This reminds me — we don\'t like…</button>' +
         '<span class="spacer"></span><button class="link-btn" data-act="steer">Change direction</button>' +
       "</div></article></div>" + status;
+  }
+
+  function entryComp(e) {
+    if (!e.side) return e.comp;
+    var name = lc(e.side.split(" — ")[0]);
+    var extra = [];
+    SIDES.forEach(function (x) { if (name.indexOf(lc(x.name)) !== -1) extra = extra.concat(x.comp); });
+    if (!extra.length) extra = ["veg"];
+    return uniq((e.comp || []).concat(extra));
   }
 
   function cookFirstFor(e) {
@@ -1281,8 +1459,12 @@
         '<div class="title-row"><h3>' + esc(e.name) + "</h3>" +
         '<button class="heart' + (fav ? " on" : "") + '" data-heart="' + esc(e.id) + '" aria-label="Favorite">' + (fav ? "♥" : "♡") + "</button>" +
         '<button class="icon-btn" data-remove="' + esc(e.id) + '" aria-label="Remove">✕</button></div>' +
-        '<div class="meta">' + stamp(e.effort) + (e.source === "Saved" ? '<span class="badge saved">Saved</span>' : '<span class="badge new">New</span>') + balanceBadge(e.comp) + "</div>" +
+        '<div class="meta">' + stamp(e.effort) + (e.source === "Saved" ? '<span class="badge saved">Saved</span>' : '<span class="badge new">New</span>') + balanceBadge(entryComp(e)) + "</div>" +
         (first.length ? '<div class="cook-first">⏰ Cook first — uses your ' + esc(first.join(", ").toLowerCase()) + "</div>" : "") +
+        (e.side
+          ? '<div class="side-line"><span><b>With:</b> ' + esc(e.side.split(" — ")[0]) + '<span class="small muted">' + (e.side.indexOf(" — ") !== -1 ? " · " + esc(e.side.split(" — ").slice(1).join(" — ")) : "") + "</span></span>" +
+            (e.status !== "Cooked" ? '<button class="link-btn" data-swap-side="' + esc(e.id) + '">Swap</button>' : "") + "</div>"
+          : (e.status !== "Cooked" ? '<div style="margin-top:0.5rem"><button class="link-btn" data-swap-side="' + esc(e.id) + '">+ Add a side</button></div>' : "")) +
         (e.status === "Cooked"
           ? (e.leftoverIdea
               ? '<div class="leftover"><strong>Leftovers plan:</strong> ' + esc(e.leftoverIdea) + ' <button class="link-btn" data-leftovers="' + esc(e.id) + '">Change</button></div>'
@@ -1308,12 +1490,14 @@
     var map = {};
     var excluded = {};
     weekEntries().filter(function (e) { return e.status === "Planned"; }).forEach(function (e) {
-      (e.ingredients || []).forEach(function (ing) {
+      var sideSet = (e.sideIngredients || []).map(lc);
+      (e.ingredients || []).concat(e.sideIngredients || []).forEach(function (ing) {
         var name = String(ing).trim();
         if (!name) return;
+        var forSide = sideSet.indexOf(lc(name)) !== -1 && (e.ingredients || []).map(lc).indexOf(lc(name)) === -1;
         if (staples().some(function (s) { return sameThing(s, name); })) { excluded[lc(name)] = name; return; }
         var mine = hits(home, [name])[0];
-        var note = e.name;
+        var note = e.name + (forSide ? " (side)" : "");
         if (mine) {
           // What you have covers the first dinner that uses it; buy more for any others.
           if (used[lc(mine)] === e.name) { excluded[lc(name)] = name; return; }
@@ -1370,6 +1554,7 @@
         (meta ? '<div class="r-meta">' + esc(meta) + "</div>" : "") +
         "<h4>Ingredients</h4><ul>" + x.ingredients.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" +
         "<h4>Steps</h4><ol>" + x.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
+        (e.side ? '<h4>Serve with</h4><p style="margin:0;font-size:0.92rem">' + esc(e.side) + "</p>" : "") +
         (e.leftoverIdea ? '<p class="r-note"><b>Leftovers plan:</b> ' + esc(e.leftoverIdea) + "</p>" : "") +
         '<p class="r-note">' + src + (x.written && x.url ? ' Original: <a href="' + esc(x.url) + '">' + esc(x.url) + "</a>" : "") + "</p></div>";
     }).join("");
@@ -1597,6 +1782,7 @@
     }
     if (kind === "leftover") { saveLeftover($("sheetBody").getAttribute("data-entry"), val); return; }
     if (kind === "direction") { steer(val); return; }
+    if (kind === "yesbut") { yesBut(val); return; }
     if (kind === "dislike") { closeSheet(); addDislike(val); return; }
     if (kind === "dislikes") { addDislike(val); return; }
     if (kind === "meats") S.week.meats = uniq(meats().concat([val]));
@@ -1652,6 +1838,21 @@
     if (a("data-remove-have")) { w.have = w.have.filter(function (h) { return h !== a("data-remove-have"); }); saveWeekSoon(); render(); return; }
     if (a("data-remove-use")) { w.useUp = w.useUp.filter(function (h) { return h !== a("data-remove-use"); }); saveWeekSoon(); render(); return; }
     if (a("data-remove-dislike")) { w.dislikes = dislikes().filter(function (h) { return h !== a("data-remove-dislike"); }); saveWeekSoon(); render(); return; }
+    if (a("data-swap-side")) {
+      var sw = S.log.filter(function (x) { return x.id === a("data-swap-side"); })[0];
+      if (!sw) return;
+      var idea0 = sw.ideaId ? ideaById(sw.ideaId) : null;
+      var opts = builtInSides({ name: sw.name, comp: (sw.comp && sw.comp.length) ? sw.comp : ((idea0 && idea0.comp) || []), ingredients: sw.ingredients });
+      if (!opts.length) opts = SIDES.filter(function (x) { return hasGroup(x.comp, "veg") && !dislikedIn(x).length; });
+      var cur = lc((sw.side || "").split(" — ")[0]);
+      var at = -1;
+      opts.forEach(function (o, i) { if (lc(o.name) === cur) at = i; });
+      var nxt = opts[(at + 1) % opts.length];
+      sw.side = sideText(nxt); sw.sideIngredients = nxt.ingredients.slice();
+      render();
+      act("setSide", { entryId: sw.id, side: sw.side, sideIngredients: sw.sideIngredients }).catch(function () { loadWeek(); });
+      return;
+    }
     if (a("data-steer")) { steer(a("data-steer")); return; }
     if (a("data-dislike-pick")) { closeSheet(); addDislike(a("data-dislike-pick")); return; }
     if (a("data-remove-meat")) { w.meats = meats().filter(function (h) { return h !== a("data-remove-meat"); }); saveWeekSoon(); render(); return; }
@@ -1741,8 +1942,10 @@
       case "edit-inputs": S.planMode = "inputs"; render(); break;
       case "retry": S.loading = true; S.error = null; start(); break;
       case "retry-ai": case "more-ai": S.deck.aiRounds = 0; S.deck.aiError = null; fetchIdeas(); render(); break;
-      case "close-sheet": leftoverReq++; closeSheet(); break;
+      case "close-sheet": leftoverReq++; yesButReq++; closeSheet(); break;
+      case "yes-but": yesButSheet(""); break;
       case "steer": S.deck.steer = true; render(); break;
+      case "swap-side": if (S.deck && S.deck.current) { S.deck.current.sideIndex = (S.deck.current.sideIndex || 0) + 1; render(); } break;
       case "keep-going": steer(""); break;
       case "dislike":
         var dc = S.deck && S.deck.current;

@@ -151,6 +151,13 @@ async function provision() {
   }
   // Fields added after the first version of the app.
   const weeksDb = await notion(`databases/${weeksId}`);
+  const logDb = await notion(`databases/${logId}`);
+  const logAdds = {};
+  if (!logDb.properties.Side) logAdds.Side = { rich_text: {} };
+  if (!logDb.properties["Side Ingredients"]) logAdds["Side Ingredients"] = { rich_text: {} };
+  if (Object.keys(logAdds).length) {
+    await notion(`databases/${logId}`, { method: "PATCH", body: { properties: logAdds } });
+  }
   const weekAdds = {};
   if (!weeksDb.properties.Meats) weekAdds.Meats = { rich_text: {} };
   if (!weeksDb.properties.Dislikes) weekAdds.Dislikes = { rich_text: {} };
@@ -207,6 +214,8 @@ async function createLogDb(parentId, ideasId) {
         Ingredients: { rich_text: {} },
         "Leftover Idea": { rich_text: {} },
         "Leftover Ingredients": { rich_text: {} },
+        Side: { rich_text: {} },
+        "Side Ingredients": { rich_text: {} },
         Why: { rich_text: {} },
         Recipe: { url: {} },
         "Food Groups": { multi_select: { options: FOOD_GROUPS.map((name) => ({ name })) } },
@@ -283,6 +292,8 @@ function entryFromPage(page) {
     ingredients: readList(p.Ingredients),
     leftoverIdea: readText(p["Leftover Idea"]),
     leftoverIngredients: readList(p["Leftover Ingredients"]),
+    side: readText(p.Side),
+    sideIngredients: readList(p["Side Ingredients"]),
     why: readText(p.Why),
     recipe: (p.Recipe && p.Recipe.url) || null,
     comp: readMulti(p["Food Groups"]).map((s) => s.toLowerCase()),
@@ -313,6 +324,8 @@ function entryProperties(meal, extra = {}) {
     Ingredients: list(meal.ingredients),
     "Leftover Idea": text(meal.leftoverIdea),
     "Leftover Ingredients": list(meal.leftoverIngredients),
+    Side: text(meal.side),
+    "Side Ingredients": list(meal.sideIngredients),
     Why: text(meal.why),
     Recipe: { url: /^https?:\/\//.test(meal.recipe || "") ? meal.recipe : null },
     "Food Groups": multiOptions((meal.comp || []).map(titleCase).filter((g) => FOOD_GROUPS.includes(g))),

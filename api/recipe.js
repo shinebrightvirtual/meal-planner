@@ -98,6 +98,9 @@ function fromHtml(html, url) {
     const ingredients = (Array.isArray(r.recipeIngredient) ? r.recipeIngredient : []).map(decode).filter(Boolean);
     const method = steps(r.recipeInstructions);
     if (!ingredients.length || !method.length) continue;
+    const agg = r.aggregateRating || {};
+    const rating = parseFloat(agg.ratingValue);
+    const reviews = parseInt(agg.ratingCount || agg.reviewCount, 10);
     const yieldText = Array.isArray(r.recipeYield) ? r.recipeYield[r.recipeYield.length - 1] : r.recipeYield;
     return {
       title: decode(r.name),
@@ -107,7 +110,9 @@ function fromHtml(html, url) {
       time: minutes(r.totalTime) || minutes(r.cookTime),
       source: new URL(url).hostname.replace(/^www\./, ""),
       url,
-      written: false
+      written: false,
+      rating: Number.isFinite(rating) ? Math.round(rating * 100) / 100 : null,
+      reviews: Number.isFinite(reviews) ? reviews : null
     };
   }
   return null;
@@ -184,4 +189,5 @@ module.exports = async (req, res) => {
 };
 
 module.exports.fromHtml = fromHtml;
+module.exports.fetchRecipe = fetchRecipe;
 module.exports.safeUrl = safeUrl;
