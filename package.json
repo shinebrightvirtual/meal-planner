@@ -2,5 +2,9 @@
   "name": "meal-planner",
   "version": "2.0.0",
   "private": true,
-  "description": "Pick five dinners a week by saying yes or no, with leftovers, a grocery list, and Notion sync."
+  "description": "Pick five dinners a week by saying yes or no, with leftovers, a grocery list, and Notion sync.",
+  "scripts": {
+    "test": "node tests/run.js",
+    "dev": "node tests/devserver.js 8935"
+  }
 }

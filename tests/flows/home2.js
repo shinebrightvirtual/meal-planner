@@ -1,0 +1,25 @@
+const { chromium, devices } = require("playwright");
+const assert = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok  :", m); };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  await ctx.addInitScript(() => localStorage.setItem("mp:passcode", JSON.stringify("1234")));
+  const page = await ctx.newPage();
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("http://localhost:8936/");
+  await page.waitForSelector(".home-more");
+  const more = await page.textContent(".home-more");
+  assert(/Jan 4/.test(more), "button: " + more);
+  await page.click(".home-more");
+  await page.waitForSelector(".step h2");
+  assert((await page.textContent("#weekLabel")) === "Week of Jan 4", "opens the week of Jan 4");
+  await page.waitForTimeout(800);
+  await page.click("#homeLink");
+  await page.waitForSelector(".home-week");
+  const t = await page.textContent("#tab-home");
+  assert(/Coming up/.test(t) && /Jan 4/.test(t) && /Jan 11/.test(t), "Jan 4 week shows (with its tacos) and the button moves to Jan 11");
+  assert((await page.textContent("header h1")) === "McKnight Kitchen", "new title, links home");
+  await page.screenshot({ path: "shot12-home.png", fullPage: true });
+  console.log("page errors:", errors); if (errors.length) process.exitCode = 1;
+  await browser.close();
+})();

@@ -58,3 +58,21 @@ Once Notion or Claude is connected, anyone who finds the URL could read your mea
 - `api/recipe.js` — reads a recipe from its page for printing, or has Claude write one
 - `api/_notion.js`, `api/_claude.js`, `api/_auth.js` — shared helpers
 - `manifest.webmanifest`, `icon*.png`, `icon.svg` — home-screen app icon
+
+## How the code is organized
+
+- `index.html` is the page, `styles.css` the colors and fonts, `app.js` everything the app does.
+- `api/` holds the server functions Vercel runs (Notion, Claude, recipes).
+- `tests/` has browser tests. `tests/devserver.js` runs the app on your computer with a fake Notion and a fake Claude, so tests never touch your real data or cost anything.
+
+## Running the tests
+
+```
+npm install --no-save playwright
+npx playwright install chromium
+npm test              # all of them
+npm test -- skip      # just the ones with "skip" in the name
+```
+
+GitHub runs the same tests on every push (see the Actions tab) and marks the commit with a red X if something broke.
+
